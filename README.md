@@ -2,11 +2,11 @@
 
 A reading-list app for managing the books you want to read (to-be-read), are reading, and have finished. Search for books, add them to lists, and drag them into the order you want. It's installable as a PWA and works offline.
 
-**Live:** https://tbr-list-pied.vercel.app
+**Live:** https://books-lists.vercel.app
 
 ## Features
 
-- **Book search**: queries Hardcover first (when configured), then falls back to Open Library, then Google Books
+- **Book search**: searches Google Books, then adds moods and series from Hardcover when a book is added
 - **Reading lists**: organize books into lists and shelves, with a details drawer for each book
 - **Drag and drop reordering**: fractional positions, so moving a book updates one row instead of shifting the whole list (see [`reorder.md`](reorder.md))
 - **Google sign-in** with NextAuth
@@ -38,8 +38,8 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 NEXTAUTH_SECRET=
 NEXTAUTH_URL=http://localhost:3000
-HARDCOVER_API_KEY=         # optional: enables Hardcover as the primary search
-GOOGLE_BOOKS_API_KEY=      # optional: makes the Google Books fallback more reliable
+HARDCOVER_API_KEY=         # optional: adds moods and series from Hardcover
+GOOGLE_BOOKS_API_KEY=      # recommended: keyless requests share a small daily quota
 ```
 
 - Register `http://localhost:3000/api/auth/callback/google` as an authorized redirect URI in Google Cloud Console.
