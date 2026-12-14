@@ -11,12 +11,15 @@ interface DraggableBookItemProps {
 	onBookOptions: (book: ReadingListBook) => void;
 	handleDragEnd: () => void;
 	eagerImage?: boolean;
+	/** Off while the list is filtered: hidden books make positions ambiguous. */
+	dragEnabled?: boolean;
 }
 export const DraggableBookItem: FC<DraggableBookItemProps> = ({
 	book,
 	onBookOptions,
 	handleDragEnd,
 	eagerImage = false,
+	dragEnabled = true,
 }) => {
 	const controls = useDragControls();
 
@@ -42,7 +45,7 @@ export const DraggableBookItem: FC<DraggableBookItemProps> = ({
 				}
 				book={book}
 			>
-				{controls && <BookHandle controls={controls} />}
+				{dragEnabled && <BookHandle controls={controls} />}
 			</BookDetailsDrawer>
 		</Reorder.Item>
 	);

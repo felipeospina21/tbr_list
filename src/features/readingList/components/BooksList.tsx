@@ -4,6 +4,11 @@ import { useUpdateBookOrderMutation } from "@/features/readingList/api/useChange
 import { useFetchReadingList } from "@/features/readingList/api/useFetchReadingList";
 import { ReadingListBook } from "@/features/readingList/server/queries/getReadingListWithBooks";
 import { ReadingListType } from "@/features/readingList/types";
+import {
+	countActiveFilters,
+	filterBooks,
+	type ListFilters,
+} from "../utils/listFilters";
 import { Loader } from "../../../components/layout/Loader";
 import { BookListActions } from "./BookListActions";
 import { DraggableBookItem } from "./DraggableBookItem";
@@ -14,9 +19,15 @@ const EAGER_COVER_COUNT = 3;
 
 interface BooksListProps {
 	currentList: ReadingListType;
+	filters: ListFilters;
+	onClearFilters: () => void;
 }
 
-export const BooksList: FC<BooksListProps> = ({ currentList }) => {
+export const BooksList: FC<BooksListProps> = ({
+	currentList,
+	filters,
+	onClearFilters,
+}) => {
 	const listBooksQuery = useFetchReadingList(currentList);
 	const serverBooks = listBooksQuery.data?.items?.books ?? EMPTY_BOOKS;
 	const serverBooksSignature = serverBooks.map((book) => book.id).join("|");
@@ -100,6 +111,9 @@ export const BooksList: FC<BooksListProps> = ({ currentList }) => {
 		setOptionsBook(book);
 	}
 
+	const isFiltered = countActiveFilters(filters) > 0;
+	const visibleBooks = isFiltered ? filterBooks(localBooks, filters) : localBooks;
+
 	if (listBooksQuery.isLoading) {
 		return <Loader />;
 	}
@@ -114,22 +128,45 @@ export const BooksList: FC<BooksListProps> = ({ currentList }) => {
 		<div className="flex-1 pt-4 pb-2">
 			<Reorder.Group
 				axis="y"
-				values={localBooks}
-				onReorder={setLocalBooks}
+				values={visibleBooks}
+				// Reordering a filtered subset would drop the hidden books.
+				onReorder={isFiltered ? () => {} : setLocalBooks}
 				className="flex flex-col gap-2.5 list-none p-0 m-0"
 			>
 				<AnimatePresence>
-					{localBooks?.map((book, index) => (
+					{visibleBooks.map((book, index) => (
 						<DraggableBookItem
 							key={book.id}
 							book={book}
 							onBookOptions={onBookOptions}
 							handleDragEnd={() => handleDragEnd(book.id)}
 							eagerImage={index < EAGER_COVER_COUNT}
+							dragEnabled={!isFiltered}
 						/>
 					))}
 				</AnimatePresence>
 			</Reorder.Group>
+
+			{isFiltered && visibleBooks.length === 0 && (
+				<div className="text-center py-12 font-nunito">
+					<p className="font-lora text-base text-paper-dim">
+						No books match these filters
+					</p>
+					<button
+						type="button"
+						onClick={onClearFilters}
+						className="mt-2 text-sm text-amber-bright underline-offset-4 hover:underline"
+					>
+						Clear filters
+					</button>
+				</div>
+			)}
+
+			{isFiltered && visibleBooks.length > 0 && (
+				<p className="pt-4 text-center font-nunito text-xs text-stone-light">
+					Clear filters to reorder
+				</p>
+			)}
 
 			<BookListActions
 				optionsBook={optionsBook}
