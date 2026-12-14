@@ -7,12 +7,17 @@ interface FilterButtonProps {
 	onClick: () => void;
 }
 
-export const FilterButton: FC<FilterButtonProps> = ({ activeCount, onClick }) => (
+export const FilterButton: FC<FilterButtonProps> = ({
+	activeCount,
+	onClick,
+}) => (
 	<button
 		type="button"
 		onClick={onClick}
 		aria-label={
-			activeCount > 0 ? `Filters (${activeCount} active)` : "Filter books"
+			activeCount > 0
+				? `View and filter (${activeCount} active)`
+				: "View and filter"
 		}
 		className={cn(
 			"relative shrink-0 flex items-center justify-center w-10 rounded-xl bg-surface transition-colors active:scale-95",

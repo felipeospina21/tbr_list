@@ -6,16 +6,23 @@ interface BookImageProps {
 	title: string;
 	/** Load immediately for covers above the fold (LCP). */
 	eager?: boolean;
+	/** Compact: a fixed 40x56 thumbnail, about half the regular card height. */
+	compact?: boolean;
 }
-export const BookImage: FC<BookImageProps> = ({ title, url, eager = false }) => {
+export const BookImage: FC<BookImageProps> = ({
+	title,
+	url,
+	eager = false,
+	compact = false,
+}) => {
 	return (
-		<div className="w-3/12 min-h-[104]">
+		<div className={compact ? "w-10 h-14 shrink-0" : "w-3/12 min-h-[104]"}>
 			<Image
 				src={url}
 				alt={title}
 				className="w-full h-full object-cover"
-				width={100}
-				height={150}
+				width={compact ? 40 : 100}
+				height={compact ? 56 : 150}
 				loading={eager ? "eager" : "lazy"}
 			/>
 		</div>

@@ -9,6 +9,7 @@ import {
 	filterBooks,
 	type ListFilters,
 } from "../utils/listFilters";
+import { cn } from "@/lib/utils";
 import { Loader } from "../../../components/layout/Loader";
 import { BookListActions } from "./BookListActions";
 import { DraggableBookItem } from "./DraggableBookItem";
@@ -16,17 +17,21 @@ import { DraggableBookItem } from "./DraggableBookItem";
 const EMPTY_BOOKS: ReadingListBook[] = [];
 // Covers visible on first paint on a phone; load these eagerly for LCP.
 const EAGER_COVER_COUNT = 3;
+// Compact cards are half as tall, so twice as many are on screen.
+const EAGER_COMPACT_COVER_COUNT = 6;
 
 interface BooksListProps {
 	currentList: ReadingListType;
 	filters: ListFilters;
 	onClearFilters: () => void;
+	compact: boolean;
 }
 
 export const BooksList: FC<BooksListProps> = ({
 	currentList,
 	filters,
 	onClearFilters,
+	compact,
 }) => {
 	const listBooksQuery = useFetchReadingList(currentList);
 	const serverBooks = listBooksQuery.data?.items?.books ?? EMPTY_BOOKS;
@@ -112,7 +117,9 @@ export const BooksList: FC<BooksListProps> = ({
 	}
 
 	const isFiltered = countActiveFilters(filters) > 0;
-	const visibleBooks = isFiltered ? filterBooks(localBooks, filters) : localBooks;
+	const visibleBooks = isFiltered
+		? filterBooks(localBooks, filters)
+		: localBooks;
 
 	if (listBooksQuery.isLoading) {
 		return <Loader />;
@@ -131,7 +138,10 @@ export const BooksList: FC<BooksListProps> = ({
 				values={visibleBooks}
 				// Reordering a filtered subset would drop the hidden books.
 				onReorder={isFiltered ? () => {} : setLocalBooks}
-				className="flex flex-col gap-2.5 list-none p-0 m-0"
+				className={cn(
+					"flex flex-col list-none p-0 m-0",
+					compact ? "gap-1.5" : "gap-2.5",
+				)}
 			>
 				<AnimatePresence>
 					{visibleBooks.map((book, index) => (
@@ -140,7 +150,11 @@ export const BooksList: FC<BooksListProps> = ({
 							book={book}
 							onBookOptions={onBookOptions}
 							handleDragEnd={() => handleDragEnd(book.id)}
-							eagerImage={index < EAGER_COVER_COUNT}
+							eagerImage={
+								index <
+								(compact ? EAGER_COMPACT_COVER_COUNT : EAGER_COVER_COUNT)
+							}
+							compact={compact}
 							dragEnabled={!isFiltered}
 						/>
 					))}

@@ -25,6 +25,8 @@ import {
 	SERIES_LABELS,
 } from "../utils/listFilterLabels";
 import { FilterChip } from "./FilterChip";
+import { ViewToggle } from "./ViewToggle";
+import type { ListView } from "../hooks/useListView";
 
 const TAG_LIMIT = 12;
 
@@ -35,6 +37,8 @@ interface FilterDrawerProps {
 	filters: ListFilters;
 	onChange: (filters: ListFilters) => void;
 	onClear: () => void;
+	view: ListView;
+	onViewChange: (view: ListView) => void;
 }
 
 function toggle(values: readonly string[], value: string) {
@@ -50,6 +54,8 @@ export const FilterDrawer: FC<FilterDrawerProps> = ({
 	filters,
 	onChange,
 	onClear,
+	view,
+	onViewChange,
 }) => {
 	// Counts reflect the current selection, so they show what a tap leaves.
 	const matching = useMemo(() => filterBooks(books, filters), [books, filters]);
@@ -64,7 +70,9 @@ export const FilterDrawer: FC<FilterDrawerProps> = ({
 		filters.genre ? [filters.genre] : [],
 		TAG_LIMIT,
 	);
-	const lengths = countBy(matching, BOOK_LENGTHS, (b) => getBookLength(b.pages));
+	const lengths = countBy(matching, BOOK_LENGTHS, (b) =>
+		getBookLength(b.pages),
+	);
 	const series = countBy(matching, SERIES_FILTERS, (b) =>
 		b.seriesName ? "series" : "standalone",
 	);
@@ -77,13 +85,19 @@ export const FilterDrawer: FC<FilterDrawerProps> = ({
 		<Drawer open={open} onOpenChange={onOpenChange}>
 			<DrawerContent className="bg-surface-high text-paper border-transparent">
 				<DrawerHeader className="text-left">
-					<DrawerTitle className="font-lora text-lg">Filter</DrawerTitle>
+					<DrawerTitle className="font-lora text-lg">
+						View and filter
+					</DrawerTitle>
 					<DrawerDescription className="text-paper-dim">
 						{matching.length} of {books.length} books
 					</DrawerDescription>
 				</DrawerHeader>
 
 				<div className="no-scrollbar overflow-y-auto px-4 flex flex-col gap-5 pb-2">
+					<FilterGroup title="View">
+						<ViewToggle view={view} onChange={onViewChange} />
+					</FilterGroup>
+
 					<FilterGroup title="Mood" hidden={moods.length === 0}>
 						{moods.map((option) => (
 							<FilterChip
@@ -92,7 +106,10 @@ export const FilterDrawer: FC<FilterDrawerProps> = ({
 								count={option.count}
 								selected={filters.moods.includes(option.value)}
 								onToggle={() =>
-									onChange({ ...filters, moods: toggle(filters.moods, option.value) })
+									onChange({
+										...filters,
+										moods: toggle(filters.moods, option.value),
+									})
 								}
 							/>
 						))}
@@ -188,11 +205,11 @@ export const FilterDrawer: FC<FilterDrawerProps> = ({
 	);
 };
 
-const FilterGroup: FC<{ title: string; hidden?: boolean; children: ReactNode }> = ({
-	title,
-	hidden = false,
-	children,
-}) =>
+const FilterGroup: FC<{
+	title: string;
+	hidden?: boolean;
+	children: ReactNode;
+}> = ({ title, hidden = false, children }) =>
 	hidden ? null : (
 		<section>
 			<h3 className="font-nunito text-[11px] font-semibold uppercase tracking-widest text-stone-light mb-2">
