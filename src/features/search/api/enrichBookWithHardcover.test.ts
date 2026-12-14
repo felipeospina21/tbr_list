@@ -25,7 +25,7 @@ const hardcoverDocument: HardcoverBookDocument = {
 	genres: ["Fantasy"],
 	featured_series_position: 1,
 	featured_series: {
-		series: { name: "Empire of the Vampire", primary_books_count: 3 },
+		series: { id: 42, name: "Empire of the Vampire", primary_books_count: 3 },
 	},
 };
 
@@ -51,6 +51,7 @@ test("matches a translated title through alternative titles", async () => {
 	assert.equal(result.seriesName, "Empire of the Vampire");
 	assert.equal(result.seriesPosition, 1);
 	assert.equal(result.seriesCount, 3);
+	assert.equal(result.seriesId, 42);
 	assert.equal(result.description, "Google description.");
 	assert.equal(result.pages, 300);
 	assert.equal(result.source, "google-books");

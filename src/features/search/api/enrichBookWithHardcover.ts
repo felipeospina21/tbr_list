@@ -6,6 +6,12 @@ import { searchHardcoverDocuments } from "./searchHardcoverDocuments";
 
 type SearchFn = (query: string) => Promise<HardcoverBookDocument[]>;
 
+type MatchableBook = Pick<SearchBook, "title" | "author" | "isbn10" | "isbn13">;
+type EnrichableFields = Pick<
+	SearchBook,
+	"moods" | "genres" | "seriesName" | "seriesPosition" | "seriesCount" | "seriesId"
+>;
+
 // Lowercase, strip accents and punctuation so "Império" matches "imperio".
 function normalizeText(value: string) {
 	return value
@@ -24,7 +30,7 @@ export function shouldEnrichWithHardcover(book: SearchBook) {
 	);
 }
 
-function matchesIsbn(book: SearchBook, document: HardcoverBookDocument) {
+function matchesIsbn(book: MatchableBook, document: HardcoverBookDocument) {
 	const isbns = new Set((document.isbns ?? []).map(normalizeIsbn));
 	return (
 		(book.isbn13 !== null && isbns.has(book.isbn13)) ||
@@ -33,7 +39,7 @@ function matchesIsbn(book: SearchBook, document: HardcoverBookDocument) {
 }
 
 function matchesTitleAndAuthor(
-	book: SearchBook,
+	book: MatchableBook,
 	document: HardcoverBookDocument,
 ) {
 	const author = normalizeText(book.author);
@@ -47,7 +53,7 @@ function matchesTitleAndAuthor(
 }
 
 export function findHardcoverMatch(
-	book: SearchBook,
+	book: MatchableBook,
 	documents: readonly HardcoverBookDocument[],
 ) {
 	return (
@@ -57,10 +63,11 @@ export function findHardcoverMatch(
 	);
 }
 
-export function mergeHardcoverData(
-	book: SearchBook,
+// Fills only the fields the book is missing; never overwrites.
+export function mergeHardcoverData<T extends EnrichableFields>(
+	book: T,
 	document: HardcoverBookDocument,
-): SearchBook {
+): T {
 	const moods = normalizeSubjects(document.moods);
 	const genres = normalizeSubjects(document.genres);
 
@@ -82,6 +89,7 @@ export function mergeHardcoverData(
 			book.seriesCount ??
 			document.featured_series?.series?.primary_books_count ??
 			null,
+		seriesId: book.seriesId ?? document.featured_series?.series?.id ?? null,
 	};
 }
 

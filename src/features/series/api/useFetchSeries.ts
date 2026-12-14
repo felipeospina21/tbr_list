@@ -1,0 +1,32 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { apiFetch } from "@/lib/api/apiFetch";
+import { Series } from "../types/series.types";
+
+export function getSeriesQueryKey(seriesId: number, language: string | null) {
+	return ["series", seriesId, language] as const;
+}
+
+/** Google gives codes like "es" or "pt-BR"; Hardcover matches on ISO 639-1. */
+export function toSeriesLanguage(language: string | null | undefined) {
+	const code = language?.slice(0, 2).toLowerCase();
+	return code && /^[a-z]{2}$/.test(code) ? code : null;
+}
+
+export function useFetchSeries(
+	seriesId: number | null,
+	language: string | null,
+) {
+	return useQuery({
+		queryKey: getSeriesQueryKey(seriesId ?? 0, language),
+		queryFn: () =>
+			apiFetch<Series>(
+				`/api/series/${seriesId}${language ? `?lang=${language}` : ""}`,
+			),
+		enabled: seriesId !== null,
+		// Series rarely change; avoid re-hitting Hardcover's rate limit.
+		staleTime: 1000 * 60 * 60 * 24,
+		retry: false,
+	});
+}

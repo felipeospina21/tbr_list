@@ -22,6 +22,8 @@ export type Book = {
 	seriesName: string | null;
 	seriesPosition: number | null;
 	seriesCount: number | null;
+	/** Hardcover series ID, used to list the other books in the series. */
+	seriesId: number | null;
 	genres: string[];
 };
 

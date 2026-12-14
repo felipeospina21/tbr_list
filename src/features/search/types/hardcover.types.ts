@@ -23,6 +23,7 @@ export type HardcoverBookDocument = {
 		position?: number;
 		details?: string;
 		series?: {
+			id?: number;
 			name?: string;
 			primary_books_count?: number;
 		};

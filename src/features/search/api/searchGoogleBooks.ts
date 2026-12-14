@@ -134,6 +134,7 @@ export function mapGoogleBooksVolume(volume: GoogleBooksVolume): SearchBook {
 		seriesName: null,
 		seriesPosition: null,
 		seriesCount: null,
+		seriesId: null,
 		genres,
 		moods: [],
 		provider: "Google Books" as const,

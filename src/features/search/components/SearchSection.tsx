@@ -1,5 +1,6 @@
 "use client";
 import { Search, X } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { Spinner } from "@/components/ui/Spinner";
 import { useBookSearchData } from "@/features/readingList/api/useBookSearchData";
@@ -19,8 +20,10 @@ function debounce<Args extends unknown[]>(
 }
 
 export const SearchSection = () => {
-	const [displayQuery, setDisplayQuery] = useState("");
-	const [debouncedQuery, setDebouncedQuery] = useState("");
+	// `?q=` prefills the search, e.g. when opening a book from a series.
+	const initialQuery = useSearchParams().get("q") ?? "";
+	const [displayQuery, setDisplayQuery] = useState(initialQuery);
+	const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	// 1. Grab the React 19 transition pending state

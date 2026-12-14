@@ -1,5 +1,5 @@
 import { isDragging, motion } from "framer-motion";
-import { FC, ReactNode } from "react";
+import { FC, ReactNode, useState } from "react";
 import {
 	Drawer,
 	DrawerContent,
@@ -16,7 +16,8 @@ import {
 } from "@/lib/book";
 import { cn } from "@/lib/utils";
 import { ReadingListBook } from "../server/queries/getReadingListWithBooks";
-import { Star } from "lucide-react";
+import { ChevronRight, Star } from "lucide-react";
+import { SeriesBooksView } from "@/features/series/components/SeriesBooksView";
 
 interface BookDetailsDrawerProps {
 	children: ReactNode;
@@ -37,9 +38,15 @@ export const BookDetailsDrawer: FC<BookDetailsDrawerProps> = ({
 				book.seriesCount,
 			)
 		: "";
+	const [view, setView] = useState<"details" | "series">("details");
+	const showSeries = view === "series" && book.seriesId !== null;
 
 	return (
-		<Drawer>
+		<Drawer
+			onOpenChange={(open) => {
+				if (!open) setView("details");
+			}}
+		>
 			<motion.div
 				layout
 				initial={{ opacity: 0, y: 6 }}
@@ -59,27 +66,53 @@ export const BookDetailsDrawer: FC<BookDetailsDrawerProps> = ({
 				<DrawerTrigger asChild>{trigger}</DrawerTrigger>
 
 				<DrawerContent className="bg-surface-high text-paper border-transparent">
-					<DrawerHeader>
-						<DrawerTitle className="flex gap-5">{book.title}</DrawerTitle>
-						<DrawerDescription className="text-left text-paper-dim">
-							{getPublisherString(book.publisher, book.publisherYear)}
-						</DrawerDescription>
-						{book.rating && (
-							<span className="flex gap-1 items-center">
-								<Star size={11} className="fill-amber stroke-amber" />
-								<p className="text-[12px] font-mono">
-									{getRatingString(book.rating, book.ratingCount)}
-								</p>
-							</span>
-						)}
-					</DrawerHeader>
-					<div className="no-scrollbar overflow-y-auto px-4">
-						{book.description}
-					</div>
+					{showSeries && book.seriesId !== null ? (
+						<>
+							<DrawerTitle className="sr-only">{book.seriesName}</DrawerTitle>
+							<SeriesBooksView
+								seriesId={book.seriesId}
+								seriesName={book.seriesName}
+								currentPosition={book.seriesPosition}
+								language={book.language}
+								onBack={() => setView("details")}
+							/>
+						</>
+					) : (
+						<>
+						<DrawerHeader>
+							<DrawerTitle className="flex gap-5">{book.title}</DrawerTitle>
+							<DrawerDescription className="text-left text-paper-dim">
+								{getPublisherString(book.publisher, book.publisherYear)}
+							</DrawerDescription>
+							{book.rating && (
+								<span className="flex gap-1 items-center">
+									<Star size={11} className="fill-amber stroke-amber" />
+									<p className="text-[12px] font-mono">
+										{getRatingString(book.rating, book.ratingCount)}
+									</p>
+								</span>
+							)}
+						</DrawerHeader>
+						<div className="no-scrollbar overflow-y-auto px-4">
+							{book.description}
+						</div>
 
-					<DrawerFooter className="text-center text-amber-bright">
-						{footer}
-					</DrawerFooter>
+						<DrawerFooter className="text-center text-amber-bright">
+							{book.seriesId !== null && book.seriesName ? (
+								<button
+									type="button"
+									onClick={() => setView("series")}
+									className="inline-flex items-center justify-center gap-1 underline-offset-4 hover:underline"
+								>
+									{footer || book.seriesName}
+									<ChevronRight size={14} />
+								</button>
+							) : (
+								footer
+							)}
+						</DrawerFooter>
+						</>
+					)}
 				</DrawerContent>
 			</motion.div>
 		</Drawer>
