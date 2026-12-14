@@ -107,7 +107,9 @@ export const BooksList: FC<BooksListProps> = ({ currentList }) => {
 	}
 
 	return (
-		<div className="flex-1 overflow-y-auto pt-4 pb-2">
+		// No overflow here: the page scrolls, and framer-motion's Reorder
+		// auto-scroll targets the nearest overflow:auto ancestor.
+		<div className="flex-1 pt-4 pb-2">
 			<Reorder.Group
 				axis="y"
 				values={localBooks}
