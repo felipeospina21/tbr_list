@@ -5,6 +5,7 @@ import { useFetchReadingList } from "@/features/readingList/api/useFetchReadingL
 import type { ReadingListBook } from "@/features/readingList/server/queries/getReadingListWithBooks";
 import { ReadingListType } from "@/features/readingList/types";
 import { useListFilters } from "../hooks/useListFilters";
+import { useListView } from "../hooks/useListView";
 import { describeFilters } from "../utils/listFilterLabels";
 import { countActiveFilters, filterBooks } from "../utils/listFilters";
 import { ActiveFiltersLine } from "./ActiveFiltersLine";
@@ -26,6 +27,7 @@ export const Library = () => {
 		useFetchReadingList(currentList).data?.items.books ?? EMPTY_BOOKS;
 	const { filters, setFilters, clearFilters } = useListFilters();
 	const [filtersOpen, setFiltersOpen] = useState(false);
+	const { view, setView } = useListView();
 	const activeCount = countActiveFilters(filters);
 
 	return (
@@ -54,6 +56,7 @@ export const Library = () => {
 				currentList={currentList}
 				filters={filters}
 				onClearFilters={clearFilters}
+				compact={view === "compact"}
 			/>
 
 			<FilterDrawer
@@ -63,6 +66,8 @@ export const Library = () => {
 				filters={filters}
 				onChange={setFilters}
 				onClear={clearFilters}
+				view={view}
+				onViewChange={setView}
 			/>
 		</div>
 	);

@@ -3,6 +3,9 @@
 }
 
 .shell {
+	/* Without minmax(0, ...) the column grows to its widest content, e.g. a
+	   long title on one line, and pushes the page past the screen. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: 2rem;
 	padding: 0.5rem 0.5rem 4.5rem;
 }

@@ -5,6 +5,7 @@ import { BookDetailsDrawer } from "./BookDetailsDrawer";
 import { BookHandle } from "./BookHandle";
 import { BookImage } from "./BookImage";
 import { BookMetadata } from "./BookMetadata";
+import { CompactBookMetadata } from "./CompactBookMetadata";
 
 interface DraggableBookItemProps {
 	book: ReadingListBook;
@@ -13,6 +14,7 @@ interface DraggableBookItemProps {
 	eagerImage?: boolean;
 	/** Off while the list is filtered: hidden books make positions ambiguous. */
 	dragEnabled?: boolean;
+	compact?: boolean;
 }
 export const DraggableBookItem: FC<DraggableBookItemProps> = ({
 	book,
@@ -20,6 +22,7 @@ export const DraggableBookItem: FC<DraggableBookItemProps> = ({
 	handleDragEnd,
 	eagerImage = false,
 	dragEnabled = true,
+	compact = false,
 }) => {
 	const controls = useDragControls();
 
@@ -34,13 +37,18 @@ export const DraggableBookItem: FC<DraggableBookItemProps> = ({
 		>
 			<BookDetailsDrawer
 				trigger={
-					<div className="flex w-full">
+					<div className="flex w-full min-w-0">
 						<BookImage
 							url={book.cover}
 							title={book.title}
 							eager={eagerImage}
+							compact={compact}
 						/>
-						<BookMetadata book={book} onBookOptions={onBookOptions} />
+						{compact ? (
+							<CompactBookMetadata book={book} onBookOptions={onBookOptions} />
+						) : (
+							<BookMetadata book={book} onBookOptions={onBookOptions} />
+						)}
 					</div>
 				}
 				book={book}
