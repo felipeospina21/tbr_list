@@ -11,7 +11,8 @@
 		"check": "biome check --write",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "tsx ./migrate.ts",
-		"db:backfill:hardcover": "tsx ./backfill-hardcover.ts"
+		"db:backfill:hardcover": "tsx ./backfill-hardcover.ts",
+		"db:backfill:descriptions": "tsx ./backfill-descriptions.ts"
 	},
 	"dependencies": {
 		"@neondatabase/serverless": "^1.1.0",

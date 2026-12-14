@@ -141,7 +141,10 @@ export function mapGoogleBooksVolume(volume: GoogleBooksVolume): SearchBook {
 	};
 }
 
-export async function searchGoogleBooks(query: string): Promise<{
+export async function searchGoogleBooks(
+	query: string,
+	options: { language?: string } = {},
+): Promise<{
 	results: SearchBook[];
 }> {
 	const params = new URLSearchParams({
@@ -150,6 +153,10 @@ export async function searchGoogleBooks(query: string): Promise<{
 		printType: "books",
 		orderBy: "relevance",
 	});
+
+	if (options.language) {
+		params.set("langRestrict", options.language);
+	}
 
 	if (process.env.GOOGLE_BOOKS_API_KEY) {
 		params.set("key", process.env.GOOGLE_BOOKS_API_KEY);
