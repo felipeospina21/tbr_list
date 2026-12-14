@@ -1,6 +1,9 @@
-import { BookCheck, BookMarked, BookOpen, X } from "lucide-react";
+import { Ban, BookOpenText, CircleCheck, Hourglass } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FC } from "react";
+
+// Big and bold enough to read on a phone without labels.
+const ICON_PROPS = { size: 18, strokeWidth: 2.25 } as const;
 import { useFetchReadingList } from "@/features/readingList/api/useFetchReadingList";
 import { ReadingListType } from "@/features/readingList/types";
 import { cn } from "@/lib/utils";
@@ -22,25 +25,25 @@ export const Shelves: FC<ShelvesProps> = ({ currentList }) => {
 		{
 			type: "to_be_read",
 			label: "TBR",
-			icon: <BookMarked size={13} />,
+			icon: <Hourglass {...ICON_PROPS} />,
 			count: listsCount?.to_be_read,
 		},
 		{
 			type: "reading",
 			label: "Reading",
-			icon: <BookOpen size={13} />,
+			icon: <BookOpenText {...ICON_PROPS} />,
 			count: listsCount?.reading,
 		},
 		{
 			type: "finished",
 			label: "Finished",
-			icon: <BookCheck size={13} />,
+			icon: <CircleCheck {...ICON_PROPS} />,
 			count: listsCount?.finished,
 		},
 		{
 			type: "did_not_finish",
 			label: "DNF",
-			icon: <X size={13} />,
+			icon: <Ban {...ICON_PROPS} />,
 			count: listsCount?.did_not_finish,
 		},
 	];
@@ -50,6 +53,8 @@ export const Shelves: FC<ShelvesProps> = ({ currentList }) => {
 	const searchParams = useSearchParams();
 
 	const handleTabChange = (newType: string) => {
+		// Filters carry over: they are plain values (mood, genre, length...)
+		// that apply to any list.
 		const params = new URLSearchParams(searchParams);
 		params.set("type", newType);
 
@@ -62,8 +67,13 @@ export const Shelves: FC<ShelvesProps> = ({ currentList }) => {
 			{shelves.map((s) => (
 				<button
 					key={s.type}
+					aria-label={`${s.label} (${s.count ?? 0})`}
+					aria-pressed={currentList === s.type}
+					title={s.label}
 					className={cn(
-						"flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold font-nunito transition-all active:scale-95",
+						"flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold font-nunito transition-all active:scale-95",
+						// The selected tab also shows its label, so it gets more room.
+						currentList === s.type ? "flex-[2]" : "flex-1",
 						currentList === s.type ? "bg-surface-high" : "bg-transparent",
 						currentList === s.type ? "text-amber-bright" : "text-paper-dim",
 						currentList === s.type
@@ -72,9 +82,12 @@ export const Shelves: FC<ShelvesProps> = ({ currentList }) => {
 					)}
 					onClick={() => handleTabChange(s.type)}
 				>
-					<span className="hidden sm:flex items-center">{s.icon}</span>
-					<span>{s.label}</span>
+					<span className="flex items-center" aria-hidden>
+						{s.icon}
+					</span>
+					{currentList === s.type && <span aria-hidden>{s.label}</span>}
 					<span
+						aria-hidden
 						className={cn(
 							"ml-0.5 text-xs rounded-full px-1.5 py-px",
 							currentList === s.type ? "bg-amber-dim" : "bg-stone",

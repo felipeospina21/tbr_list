@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
-import { BarChart2, BookOpen, Search, Smile } from "lucide-react";
+import { BarChart2, Library, Search, Smile } from "lucide-react";
 import Link from "next/link";
 import { FC } from "react";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,7 @@ const NAV_ITEMS = [
 		id: "library",
 		label: "Library",
 		route: base,
-		icon: BookOpen,
+		icon: Library,
 		disabled: false,
 	},
 	{
