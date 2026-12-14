@@ -29,16 +29,36 @@ const hardcoverDocument: HardcoverBookDocument = {
 	},
 };
 
-test("skips Hardcover when moods and series are already present", async () => {
-	const complete = { ...spanishGoogleBook, moods: ["calm"], seriesName: "S" };
+test("skips Hardcover for books that did not come from Google", async () => {
+	const hardcoverBook = { ...spanishGoogleBook, source: "hardcover" as const };
 	let calls = 0;
-	const result = await enrichBookWithHardcover(complete, async () => {
+	const result = await enrichBookWithHardcover(hardcoverBook, async () => {
 		calls += 1;
 		return [];
 	});
 
 	assert.equal(calls, 0);
-	assert.equal(result, complete);
+	assert.equal(result, hardcoverBook);
+});
+
+test("prefers Hardcover's rating over Google's", async () => {
+	const result = await enrichBookWithHardcover(
+		{ ...spanishGoogleBook, averageRating: 5, ratingsCount: 1 },
+		async () => [{ ...hardcoverDocument, rating: 4.05, ratings_count: 627 }],
+	);
+
+	assert.equal(result.averageRating, 4.05);
+	assert.equal(result.ratingsCount, 627);
+});
+
+test("keeps Google's rating when Hardcover has none", async () => {
+	const result = await enrichBookWithHardcover(
+		{ ...spanishGoogleBook, averageRating: 4, ratingsCount: 12 },
+		async () => [hardcoverDocument],
+	);
+
+	assert.equal(result.averageRating, 4);
+	assert.equal(result.ratingsCount, 12);
 });
 
 test("matches a translated title through alternative titles", async () => {

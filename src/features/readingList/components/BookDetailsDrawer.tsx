@@ -17,6 +17,10 @@ import {
 import { cn } from "@/lib/utils";
 import { ReadingListBook } from "../server/queries/getReadingListWithBooks";
 import { ChevronRight, Star } from "lucide-react";
+import {
+	toSeriesLanguage,
+	useFetchSeries,
+} from "@/features/series/api/useFetchSeries";
 import { SeriesBooksView } from "@/features/series/components/SeriesBooksView";
 
 interface BookDetailsDrawerProps {
@@ -30,20 +34,26 @@ export const BookDetailsDrawer: FC<BookDetailsDrawerProps> = ({
 	trigger,
 	book,
 }) => {
-	const isSeries = book.seriesPosition && book.seriesCount;
-	const footer = isSeries
-		? getBookSeriesString(
-				book.seriesName,
-				book.seriesPosition,
-				book.seriesCount,
-			)
-		: "";
+	const [isOpen, setIsOpen] = useState(false);
 	const [view, setView] = useState<"details" | "series">("details");
+
+	// The saved count goes stale as series grow; once the drawer is open, use
+	// the live series (same query the series view reads, so no extra request).
+	const seriesQuery = useFetchSeries(
+		isOpen ? book.seriesId : null,
+		toSeriesLanguage(book.language),
+	);
+	const seriesCount = seriesQuery.data?.books.length || book.seriesCount;
+	const isSeries = book.seriesPosition && seriesCount;
+	const footer = isSeries
+		? getBookSeriesString(book.seriesName, book.seriesPosition, seriesCount)
+		: "";
 	const showSeries = view === "series" && book.seriesId !== null;
 
 	return (
 		<Drawer
 			onOpenChange={(open) => {
+				setIsOpen(open);
 				if (!open) setView("details");
 			}}
 		>
@@ -79,38 +89,38 @@ export const BookDetailsDrawer: FC<BookDetailsDrawerProps> = ({
 						</>
 					) : (
 						<>
-						<DrawerHeader>
-							<DrawerTitle className="flex gap-5">{book.title}</DrawerTitle>
-							<DrawerDescription className="text-left text-paper-dim">
-								{getPublisherString(book.publisher, book.publisherYear)}
-							</DrawerDescription>
-							{book.rating && (
-								<span className="flex gap-1 items-center">
-									<Star size={11} className="fill-amber stroke-amber" />
-									<p className="text-[12px] font-mono">
-										{getRatingString(book.rating, book.ratingCount)}
-									</p>
-								</span>
-							)}
-						</DrawerHeader>
-						<div className="no-scrollbar overflow-y-auto px-4">
-							{book.description}
-						</div>
+							<DrawerHeader>
+								<DrawerTitle className="flex gap-5">{book.title}</DrawerTitle>
+								<DrawerDescription className="text-left text-paper-dim">
+									{getPublisherString(book.publisher, book.publisherYear)}
+								</DrawerDescription>
+								{book.rating && (
+									<span className="flex gap-1 items-center">
+										<Star size={11} className="fill-amber stroke-amber" />
+										<p className="text-[12px] font-mono">
+											{getRatingString(book.rating, book.ratingCount)}
+										</p>
+									</span>
+								)}
+							</DrawerHeader>
+							<div className="no-scrollbar overflow-y-auto px-4">
+								{book.description}
+							</div>
 
-						<DrawerFooter className="text-center text-amber-bright">
-							{book.seriesId !== null && book.seriesName ? (
-								<button
-									type="button"
-									onClick={() => setView("series")}
-									className="inline-flex items-center justify-center gap-1 underline-offset-4 hover:underline"
-								>
-									{footer || book.seriesName}
-									<ChevronRight size={14} />
-								</button>
-							) : (
-								footer
-							)}
-						</DrawerFooter>
+							<DrawerFooter className="text-center text-amber-bright">
+								{book.seriesId !== null && book.seriesName ? (
+									<button
+										type="button"
+										onClick={() => setView("series")}
+										className="inline-flex items-center justify-center gap-1 underline-offset-4 hover:underline"
+									>
+										{footer || book.seriesName}
+										<ChevronRight size={14} />
+									</button>
+								) : (
+									footer
+								)}
+							</DrawerFooter>
 						</>
 					)}
 				</DrawerContent>

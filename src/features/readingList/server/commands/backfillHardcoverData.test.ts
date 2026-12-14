@@ -27,6 +27,8 @@ const emptyBook: BackfillCandidate = {
 	seriesPosition: null,
 	seriesCount: null,
 	seriesId: null,
+	averageRating: null,
+	ratingsCount: null,
 	moods: [],
 };
 
@@ -40,6 +42,16 @@ test("fills missing series fields and moods", () => {
 		seriesId: 1049,
 	});
 	assert.deepEqual(plan.moods, ["adventurous", "mysterious"]);
+	assert.deepEqual(plan.rating, {});
+});
+
+test("replaces a Google rating with Hardcover's", () => {
+	const plan = planHardcoverBackfill(
+		{ ...emptyBook, averageRating: 5, ratingsCount: 1 },
+		{ ...document, rating: 4.1, ratings_count: 980 },
+	);
+
+	assert.deepEqual(plan.rating, { averageRating: 4.1, ratingsCount: 980 });
 });
 
 test("never overwrites existing series data or moods", () => {
@@ -55,5 +67,21 @@ test("never overwrites existing series data or moods", () => {
 	);
 
 	assert.deepEqual(plan.series, { seriesId: 1049 });
+});
+
+test("refreshes a series count that has grown", () => {
+	const plan = planHardcoverBackfill(
+		{
+			...emptyBook,
+			seriesName: "Hyperion Cantos",
+			seriesPosition: 3,
+			seriesCount: 3,
+			seriesId: 1049,
+			moods: ["x"],
+		},
+		document,
+	);
+
+	assert.deepEqual(plan.series, { seriesCount: 4 });
 	assert.deepEqual(plan.moods, []);
 });

@@ -1,4 +1,4 @@
-import { eq, exists, isNull, not, or, sql } from "drizzle-orm";
+import { eq, exists, isNotNull, isNull, not, or, sql } from "drizzle-orm";
 import { DbClient, db } from "@/db/drizzle";
 import { bookMoods, books } from "@/db/schema";
 import {
@@ -18,6 +18,8 @@ export type BackfillCandidate = {
 	seriesPosition: number | null;
 	seriesCount: number | null;
 	seriesId: number | null;
+	averageRating: number | null;
+	ratingsCount: number | null;
 	moods: string[];
 };
 
@@ -28,6 +30,7 @@ export type BackfillPlan = {
 			"seriesName" | "seriesPosition" | "seriesCount" | "seriesId"
 		>
 	>;
+	rating: Partial<Pick<BackfillCandidate, "averageRating" | "ratingsCount">>;
 	moods: string[];
 };
 
@@ -39,24 +42,36 @@ export function planHardcoverBackfill(
 	const merged = mergeHardcoverData({ ...book, genres: [] }, document);
 	const series: BackfillPlan["series"] = {};
 
-	for (const key of [
-		"seriesName",
-		"seriesPosition",
-		"seriesCount",
-		"seriesId",
-	] as const) {
+	for (const key of ["seriesName", "seriesPosition", "seriesId"] as const) {
 		if (book[key] === null && merged[key] !== null) {
 			Object.assign(series, { [key]: merged[key] });
 		}
 	}
 
+	// Series grow as new books come out, so the count is refreshed.
+	const liveCount = document.featured_series?.series?.primary_books_count;
+	if (typeof liveCount === "number" && liveCount !== book.seriesCount) {
+		series.seriesCount = liveCount;
+	}
+
+	const rating: BackfillPlan["rating"] = {};
+	for (const key of ["averageRating", "ratingsCount"] as const) {
+		if (merged[key] !== book[key]) {
+			Object.assign(rating, { [key]: merged[key] });
+		}
+	}
+
 	return {
 		series,
+		rating,
 		moods: book.moods.length === 0 ? merged.moods : [],
 	};
 }
 
-/** Books with no Hardcover series ID or no moods. */
+/**
+ * Books with no Hardcover series ID or moods, a rating from Google, or in a
+ * series (whose count may have grown).
+ */
 export async function findBackfillCandidates(
 	client: DbClient = db,
 ): Promise<BackfillCandidate[]> {
@@ -78,10 +93,19 @@ export async function findBackfillCandidates(
 			seriesPosition: books.seriesPosition,
 			seriesCount: books.seriesCount,
 			seriesId: books.hardcoverSeriesId,
+			averageRating: books.rating,
+			ratingsCount: books.ratingsCount,
 			hasMoods: sql<boolean>`${hasMoods}`,
 		})
 		.from(books)
-		.where(or(isNull(books.hardcoverSeriesId), not(hasMoods)));
+		.where(
+			or(
+				isNull(books.hardcoverSeriesId),
+				not(hasMoods),
+				eq(books.primarySource, "google-books"),
+				isNotNull(books.hardcoverSeriesId),
+			),
+		);
 
 	return rows.map(({ hasMoods, ...row }) => ({
 		...row,
@@ -97,9 +121,12 @@ export async function applyBackfillPlan(
 ) {
 	await client.transaction(async (tx) => {
 		const { seriesId, ...seriesFields } = plan.series;
+		const { averageRating, ratingsCount } = plan.rating;
 		const set = {
 			...seriesFields,
 			...(seriesId !== undefined && { hardcoverSeriesId: seriesId }),
+			...(averageRating !== undefined && { rating: averageRating }),
+			...(ratingsCount !== undefined && { ratingsCount }),
 		};
 
 		if (Object.keys(set).length > 0) {
@@ -144,9 +171,14 @@ export async function backfillHardcoverData({
 	log?: (message: string) => void;
 }) {
 	const candidates = await findBackfillCandidates();
-	const summary = { candidates: candidates.length, updated: 0, unmatched: 0, failed: 0 };
+	const summary = {
+		candidates: candidates.length,
+		updated: 0,
+		unmatched: 0,
+		failed: 0,
+	};
 
-	log(`${candidates.length} books missing a series ID or moods.`);
+	log(`${candidates.length} books to check against Hardcover.`);
 
 	for (const [index, book] of candidates.entries()) {
 		const label = `[${index + 1}/${candidates.length}] ${book.title} - ${book.author}`;
@@ -162,6 +194,9 @@ export async function backfillHardcoverData({
 				const plan = planHardcoverBackfill(book, match);
 				const changes = [
 					...Object.entries(plan.series).map(([k, v]) => `${k}=${v}`),
+					...Object.entries(plan.rating).map(
+						([k, v]) => `${k}=${book[k as keyof typeof plan.rating]}->${v}`,
+					),
 					...(plan.moods.length ? [`moods=${plan.moods.join(",")}`] : []),
 				];
 

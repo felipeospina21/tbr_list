@@ -9,7 +9,14 @@ type SearchFn = (query: string) => Promise<HardcoverBookDocument[]>;
 type MatchableBook = Pick<SearchBook, "title" | "author" | "isbn10" | "isbn13">;
 type EnrichableFields = Pick<
 	SearchBook,
-	"moods" | "genres" | "seriesName" | "seriesPosition" | "seriesCount" | "seriesId"
+	| "moods"
+	| "genres"
+	| "seriesName"
+	| "seriesPosition"
+	| "seriesCount"
+	| "seriesId"
+	| "averageRating"
+	| "ratingsCount"
 >;
 
 // Lowercase, strip accents and punctuation so "Império" matches "imperio".
@@ -22,12 +29,21 @@ function normalizeText(value: string) {
 		.trim();
 }
 
-// Hardcover only supplies what Google Books cannot: moods and series.
+// Hardcover supplies what Google Books lacks (moods, series) and the
+// rating, which covers every edition instead of one Google volume.
 export function shouldEnrichWithHardcover(book: SearchBook) {
-	return (
-		book.source === "google-books" &&
-		(book.moods.length === 0 || book.seriesName === null)
-	);
+	return book.source === "google-books";
+}
+
+function hardcoverRating(document: HardcoverBookDocument) {
+	const { rating, ratings_count: count } = document;
+
+	return typeof rating === "number" && rating > 0
+		? {
+				averageRating: rating,
+				ratingsCount: typeof count === "number" && count > 0 ? count : null,
+			}
+		: {};
 }
 
 function matchesIsbn(book: MatchableBook, document: HardcoverBookDocument) {
@@ -63,7 +79,8 @@ export function findHardcoverMatch(
 	);
 }
 
-// Fills only the fields the book is missing; never overwrites.
+// Fills the fields the book is missing. Hardcover's rating, when it has
+// one, replaces Google's.
 export function mergeHardcoverData<T extends EnrichableFields>(
 	book: T,
 	document: HardcoverBookDocument,
@@ -90,6 +107,7 @@ export function mergeHardcoverData<T extends EnrichableFields>(
 			document.featured_series?.series?.primary_books_count ??
 			null,
 		seriesId: book.seriesId ?? document.featured_series?.series?.id ?? null,
+		...hardcoverRating(document),
 	};
 }
 
