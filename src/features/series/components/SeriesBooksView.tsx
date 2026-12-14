@@ -74,12 +74,28 @@ const SeriesBookRow: FC<{ book: SeriesBook; isCurrent: boolean }> = ({
 	book,
 	isCurrent,
 }) => {
+	// Novellas sit between main books: indented, smaller and quieter.
+	const novella = book.isNovella;
+	const details = [novella && "Novella", book.releaseYear]
+		.filter(Boolean)
+		.join(" · ");
+
 	const content = (
 		<>
-			<span className="font-mono text-xs w-5 shrink-0 text-amber-bright">
+			<span
+				className={cn(
+					"font-mono text-xs w-6 shrink-0",
+					novella ? "text-stone-light" : "text-amber-bright",
+				)}
+			>
 				{book.position}
 			</span>
-			<div className="relative w-9 h-13 shrink-0 rounded-sm overflow-hidden bg-stone">
+			<div
+				className={cn(
+					"relative shrink-0 rounded-sm overflow-hidden bg-stone",
+					novella ? "w-7 h-10" : "w-9 h-13",
+				)}
+			>
 				{book.cover && (
 					<Image
 						src={book.cover}
@@ -91,11 +107,18 @@ const SeriesBookRow: FC<{ book: SeriesBook; isCurrent: boolean }> = ({
 				)}
 			</div>
 			<div className="flex-1 min-w-0">
-				<p className="font-nunito text-sm font-semibold text-paper truncate">
+				<p
+					className={cn(
+						"font-nunito truncate",
+						novella
+							? "text-xs text-paper-dim"
+							: "text-sm font-semibold text-paper",
+					)}
+				>
 					{book.title}
 				</p>
 				<p className="font-nunito text-xs text-stone-light">
-					{isCurrent ? "This book" : book.releaseYear}
+					{isCurrent ? "This book" : details}
 				</p>
 			</div>
 			{!isCurrent && <Search size={15} className="shrink-0 text-stone-light" />}
@@ -103,8 +126,13 @@ const SeriesBookRow: FC<{ book: SeriesBook; isCurrent: boolean }> = ({
 	);
 
 	const rowClassName = cn(
-		"flex items-center gap-3 px-3 py-2 rounded-lg border",
-		isCurrent ? "border-amber/40 bg-amber-dim" : "border-stone",
+		"flex items-center gap-3 px-3 rounded-lg border",
+		novella ? "ml-6 py-1.5" : "py-2",
+		isCurrent
+			? "border-amber/40 bg-amber-dim"
+			: novella
+				? "border-transparent"
+				: "border-stone",
 	);
 
 	if (isCurrent) {

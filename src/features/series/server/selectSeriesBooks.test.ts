@@ -13,7 +13,7 @@ const book = (id: number, title: string, users: number, extra = {}) => ({
 	...extra,
 });
 
-test("keeps one book per whole position, preferring the most read", () => {
+test("keeps one book per position, preferring the most read", () => {
 	const result = selectSeriesBooks([
 		{ position: 0.5, book: book(1, "Novella", 900) },
 		{ position: 1, book: book(2, "Hyperion (Italian)", 10) },
@@ -28,14 +28,16 @@ test("keeps one book per whole position, preferring the most read", () => {
 	]);
 
 	assert.deepEqual(
-		result.map((b) => [b.position, b.title]),
+		result.map((b) => [b.position, b.title, b.isNovella]),
 		[
-			[1, "Hyperion"],
-			[2, "The Fall of Hyperion"],
+			[0.5, "Novella", true],
+			[1, "Hyperion", false],
+			[2, "The Fall of Hyperion", false],
+			[2.5, "Orphans of the Helix", true],
 		],
 	);
-	assert.equal(result[0].author, "Dan Simmons");
-	assert.equal(result[0].hardcoverBookId, 3);
+	assert.equal(result[1].author, "Dan Simmons");
+	assert.equal(result[1].hardcoverBookId, 3);
 });
 
 test("uses the language edition's title and cover when present", () => {
@@ -83,4 +85,32 @@ test("prefers a translated book over a more-read one without the language", () =
 
 	assert.equal(result.hardcoverBookId, 2);
 	assert.equal(result.title, "En el principio fue la oscuridad");
+});
+
+test("drops split volumes, adaptations and barely-read novellas", () => {
+	const result = selectSeriesBooks([
+		{ position: 1, book: book(1, "The Way of Kings", 10000) },
+		{ position: 1.1, book: book(2, "The Way of Kings, Part 1", 520) },
+		{
+			position: 1.3,
+			book: book(3, "The Way of Kings (3 of 5) [Dramatized Adaptation]", 13),
+		},
+		{ position: 2, book: book(4, "Words of Radiance", 8000) },
+		{ position: 2.2, book: book(5, "La Chute d'Hyperion 2", 300) },
+		{ position: 2.5, book: book(6, "Edgedancer", 3800) },
+		{ position: 3, book: book(7, "Oathbringer", 7000) },
+		{ position: 3.2, book: book(8, "Il risveglio di Oathbringer", 1) },
+		{ position: 4.5, book: book(9, "Orphans of the Helix", 200) },
+	]);
+
+	assert.deepEqual(
+		result.map((b) => b.title),
+		[
+			"The Way of Kings",
+			"Words of Radiance",
+			"Edgedancer",
+			"Oathbringer",
+			"Orphans of the Helix",
+		],
+	);
 });

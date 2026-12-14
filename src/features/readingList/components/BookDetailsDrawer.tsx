@@ -43,7 +43,10 @@ export const BookDetailsDrawer: FC<BookDetailsDrawerProps> = ({
 		isOpen ? book.seriesId : null,
 		toSeriesLanguage(book.language),
 	);
-	const seriesCount = seriesQuery.data?.books.length || book.seriesCount;
+	// "N of M" counts main books only, like Hardcover's primary count.
+	const seriesCount =
+		seriesQuery.data?.books.filter((b) => !b.isNovella).length ||
+		book.seriesCount;
 	const isSeries = book.seriesPosition && seriesCount;
 	const footer = isSeries
 		? getBookSeriesString(book.seriesName, book.seriesPosition, seriesCount)

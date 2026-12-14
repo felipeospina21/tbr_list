@@ -4,8 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/apiFetch";
 import { Series } from "../types/series.types";
 
+// Bump when the shape or filtering of Series changes: results are cached
+// for a day and persisted, so old lists would otherwise keep showing.
+const SERIES_CACHE_VERSION = 2;
+
 export function getSeriesQueryKey(seriesId: number, language: string | null) {
-	return ["series", seriesId, language] as const;
+	return ["series", SERIES_CACHE_VERSION, seriesId, language] as const;
 }
 
 /** Google gives codes like "es" or "pt-BR"; Hardcover matches on ISO 639-1. */

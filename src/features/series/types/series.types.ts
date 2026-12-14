@@ -1,6 +1,8 @@
 export type SeriesBook = {
 	hardcoverBookId: number;
 	position: number;
+	/** Fractional position (e.g. 2.5): a novella or short story between main books. */
+	isNovella: boolean;
 	title: string;
 	author: string;
 	cover: string | null;
