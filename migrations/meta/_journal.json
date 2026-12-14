@@ -43,6 +43,13 @@
       "when": 1797278491247,
       "tag": "0005_normalize_book_language",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797283940786,
+      "tag": "0006_book_genre_rank",
+      "breakpoints": true
     }
   ]
 }

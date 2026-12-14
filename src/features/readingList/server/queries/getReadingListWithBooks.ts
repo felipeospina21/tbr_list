@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db/drizzle";
 import {
 	bookGenres,
@@ -87,7 +87,12 @@ export async function getReadingListWithBooks(
 
 	// 2. Fetch all matching tags in parallel (Each returns small, compact flat rows)
 	const [genresData, moodsData] = await Promise.all([
-		db.select().from(bookGenres).where(inArray(bookGenres.bookId, bookIds)),
+		// Ranked, so genres[0] is the main genre.
+		db
+			.select()
+			.from(bookGenres)
+			.where(inArray(bookGenres.bookId, bookIds))
+			.orderBy(asc(bookGenres.rank)),
 		db.select().from(bookMoods).where(inArray(bookMoods.bookId, bookIds)),
 	]);
 

@@ -1,12 +1,13 @@
-import { eq, exists, isNotNull, isNull, not, or, sql } from "drizzle-orm";
+import { asc, eq, exists, sql } from "drizzle-orm";
 import { DbClient, db } from "@/db/drizzle";
-import { bookMoods, books } from "@/db/schema";
+import { bookGenres, bookMoods, books } from "@/db/schema";
 import {
 	findHardcoverMatch,
 	mergeHardcoverData,
 } from "@/features/search/api/enrichBookWithHardcover";
 import { searchHardcoverDocuments } from "@/features/search/api/searchHardcoverDocuments";
 import { HardcoverBookDocument } from "@/features/search/types/hardcover.types";
+import { normalizeGenres } from "@/lib/genres";
 
 export type BackfillCandidate = {
 	id: string;
@@ -21,6 +22,8 @@ export type BackfillCandidate = {
 	averageRating: number | null;
 	ratingsCount: number | null;
 	moods: string[];
+	/** Current genres, main genre first. */
+	genres: string[];
 };
 
 export type BackfillPlan = {
@@ -32,14 +35,29 @@ export type BackfillPlan = {
 	>;
 	rating: Partial<Pick<BackfillCandidate, "averageRating" | "ratingsCount">>;
 	moods: string[];
+	/** Full replacement list, main genre first; null when unchanged. */
+	genres: string[] | null;
 };
+
+function sameList(a: readonly string[], b: readonly string[]) {
+	return a.length === b.length && a.every((value, i) => value === b[i]);
+}
+
+/** Normalized, re-ranked genres when they differ from what is stored. */
+export function planGenres(
+	current: readonly string[],
+	next: readonly string[],
+) {
+	const genres = normalizeGenres(next);
+	return genres.length > 0 && !sameList(genres, current) ? genres : null;
+}
 
 /** Works out which missing fields a Hardcover match can fill. */
 export function planHardcoverBackfill(
 	book: BackfillCandidate,
 	document: HardcoverBookDocument,
 ): BackfillPlan {
-	const merged = mergeHardcoverData({ ...book, genres: [] }, document);
+	const merged = mergeHardcoverData(book, document);
 	const series: BackfillPlan["series"] = {};
 
 	for (const key of ["seriesName", "seriesPosition", "seriesId"] as const) {
@@ -65,12 +83,13 @@ export function planHardcoverBackfill(
 		series,
 		rating,
 		moods: book.moods.length === 0 ? merged.moods : [],
+		genres: planGenres(book.genres, merged.genres),
 	};
 }
 
 /**
- * Books with no Hardcover series ID or moods, a rating from Google, or in a
- * series (whose count may have grown).
+ * Every book: genres, ratings and series counts can all change or need
+ * re-ranking, and the plan skips anything already up to date.
  */
 export async function findBackfillCandidates(
 	client: DbClient = db,
@@ -97,20 +116,18 @@ export async function findBackfillCandidates(
 			ratingsCount: books.ratingsCount,
 			hasMoods: sql<boolean>`${hasMoods}`,
 		})
-		.from(books)
-		.where(
-			or(
-				isNull(books.hardcoverSeriesId),
-				not(hasMoods),
-				eq(books.primarySource, "google-books"),
-				isNotNull(books.hardcoverSeriesId),
-			),
-		);
+		.from(books);
+
+	const genreRows = await client
+		.select({ bookId: bookGenres.bookId, genre: bookGenres.genre })
+		.from(bookGenres)
+		.orderBy(asc(bookGenres.rank));
 
 	return rows.map(({ hasMoods, ...row }) => ({
 		...row,
 		// Only emptiness matters for planning.
 		moods: hasMoods ? ["existing"] : [],
+		genres: genreRows.filter((g) => g.bookId === row.id).map((g) => g.genre),
 	}));
 }
 
@@ -134,6 +151,13 @@ export async function applyBackfillPlan(
 				.update(books)
 				.set({ ...set, updatedAt: new Date() })
 				.where(eq(books.id, bookId));
+		}
+
+		if (plan.genres) {
+			await tx.delete(bookGenres).where(eq(bookGenres.bookId, bookId));
+			await tx
+				.insert(bookGenres)
+				.values(plan.genres.map((genre, rank) => ({ bookId, genre, rank })));
 		}
 
 		if (plan.moods.length > 0) {
@@ -187,28 +211,40 @@ export async function backfillHardcoverData({
 			const documents = await searchWithBackoff(`${book.title} ${book.author}`);
 			const match = findHardcoverMatch(book, documents);
 
-			if (!match) {
-				summary.unmatched++;
-				log(`${label}: no Hardcover match`);
-			} else {
-				const plan = planHardcoverBackfill(book, match);
-				const changes = [
-					...Object.entries(plan.series).map(([k, v]) => `${k}=${v}`),
-					...Object.entries(plan.rating).map(
-						([k, v]) => `${k}=${book[k as keyof typeof plan.rating]}->${v}`,
-					),
-					...(plan.moods.length ? [`moods=${plan.moods.join(",")}`] : []),
-				];
+			// Without a match, existing genres are still normalized and ranked.
+			const plan: BackfillPlan = match
+				? planHardcoverBackfill(book, match)
+				: {
+						series: {},
+						rating: {},
+						moods: [],
+						genres: planGenres(book.genres, book.genres),
+					};
+			const changes = [
+				...Object.entries(plan.series).map(([k, v]) => `${k}=${v}`),
+				...Object.entries(plan.rating).map(
+					([k, v]) => `${k}=${book[k as keyof typeof plan.rating]}->${v}`,
+				),
+				...(plan.moods.length ? [`moods=${plan.moods.join(",")}`] : []),
+				...(plan.genres
+					? [
+							`genres=[${book.genres.slice(0, 2).join(",") || "-"}...]->[${plan.genres.slice(0, 2).join(",")}...]`,
+						]
+					: []),
+			];
 
-				if (changes.length === 0) {
-					log(`${label}: matched, nothing to fill`);
-				} else {
-					if (!dryRun) {
-						await applyBackfillPlan(book.id, plan);
-					}
-					summary.updated++;
-					log(`${label}: ${dryRun ? "would set" : "set"} ${changes.join(" ")}`);
+			if (!match) summary.unmatched++;
+
+			if (changes.length === 0) {
+				log(`${label}: ${match ? "nothing to change" : "no Hardcover match"}`);
+			} else {
+				if (!dryRun) {
+					await applyBackfillPlan(book.id, plan);
 				}
+				summary.updated++;
+				log(
+					`${label}: ${match ? "" : "no match; "}${dryRun ? "would set" : "set"} ${changes.join(" ")}`,
+				);
 			}
 		} catch (error) {
 			summary.failed++;

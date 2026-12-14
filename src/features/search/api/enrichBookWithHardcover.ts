@@ -1,4 +1,5 @@
 import { normalizeIsbn, normalizeSubjects } from "@/lib/book";
+import { normalizeGenres } from "@/lib/genres";
 import { HARDCOVER_API_KEY } from "../constants";
 import { HardcoverBookDocument } from "../types/hardcover.types";
 import { SearchBook } from "../types/search.types";
@@ -86,12 +87,14 @@ export function mergeHardcoverData<T extends EnrichableFields>(
 	document: HardcoverBookDocument,
 ): T {
 	const moods = normalizeSubjects(document.moods);
-	const genres = normalizeSubjects(document.genres);
+	const genres = normalizeGenres(document.genres);
 
 	return {
 		...book,
 		moods: book.moods.length > 0 ? book.moods : moods,
-		genres: book.genres.length > 0 ? book.genres : genres,
+		// Hardcover genres are ranked by reader tags; Google categories are
+		// usually just "Fiction".
+		genres: genres.length > 0 ? genres : book.genres,
 		seriesName:
 			book.seriesName ??
 			document.featured_series?.series?.name?.trim() ??

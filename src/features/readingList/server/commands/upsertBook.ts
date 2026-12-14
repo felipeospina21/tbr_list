@@ -1,6 +1,7 @@
 import { DbClient, db } from "@/db/drizzle";
 import { bookGenres, bookMoods, books } from "@/db/schema";
 import { SearchBook } from "@/features/search/types/search.types";
+import { normalizeGenres } from "@/lib/genres";
 
 export async function upsertBook(input: SearchBook, tx: DbClient = db) {
 	let existingBook = null;
@@ -61,9 +62,10 @@ export async function upsertBook(input: SearchBook, tx: DbClient = db) {
 	// 5. Batch attach the book genres tags (Safe now because 'book' is guaranteed to exist)
 	if (input.genres && input.genres.length > 0) {
 		await tx.insert(bookGenres).values(
-			input.genres.map((genre) => ({
+			normalizeGenres(input.genres).map((genre, rank) => ({
 				bookId: book.id,
 				genre,
+				rank,
 			})),
 		);
 	}

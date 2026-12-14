@@ -105,3 +105,12 @@ test("returns the book unchanged when Hardcover fails", async () => {
 
 	assert.equal(result, spanishGoogleBook);
 });
+
+test("prefers Hardcover's genres over Google's categories", async () => {
+	const result = await enrichBookWithHardcover(
+		{ ...spanishGoogleBook, genres: ["Fiction"] },
+		async () => [{ ...hardcoverDocument, genres: ["Fantasy", "Horror"] }],
+	);
+
+	assert.deepEqual(result.genres, ["Fantasy", "Horror"]);
+});
