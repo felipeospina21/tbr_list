@@ -118,7 +118,10 @@ const SeriesBookRow: FC<{ book: SeriesBook; isCurrent: boolean }> = ({
 			<Link
 				href={`/reading-app/search?q=${encodeURIComponent(query)}`}
 				aria-label={`Search for ${book.title}`}
-				className={cn(rowClassName, "hover:border-stone-light transition-colors")}
+				className={cn(
+					rowClassName,
+					"hover:border-stone-light transition-colors",
+				)}
 			>
 				{content}
 			</Link>

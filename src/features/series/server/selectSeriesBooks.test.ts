@@ -18,7 +18,10 @@ test("keeps one book per whole position, preferring the most read", () => {
 		{ position: 0.5, book: book(1, "Novella", 900) },
 		{ position: 1, book: book(2, "Hyperion (Italian)", 10) },
 		{ position: 1, book: book(3, "Hyperion", 500) },
-		{ position: 1, book: book(4, "Hyperion Cantos", 999, { compilation: true }) },
+		{
+			position: 1,
+			book: book(4, "Hyperion Cantos", 999, { compilation: true }),
+		},
 		{ position: 2, book: book(5, "The Fall of Hyperion", 300) },
 		{ position: 2.5, book: book(6, "Orphans of the Helix", 50) },
 		{ position: null, book: book(7, "Unnumbered", 50) },
@@ -41,7 +44,10 @@ test("uses the language edition's title and cover when present", () => {
 			position: 2,
 			book: book(5, "The Fall of Hyperion", 300, {
 				editions: [
-					{ title: "La caída de Hyperion", image: { url: "https://img/es.jpg" } },
+					{
+						title: "La caída de Hyperion",
+						image: { url: "https://img/es.jpg" },
+					},
 				],
 			}),
 		},
@@ -59,4 +65,22 @@ test("falls back to the main title when no edition exists in the language", () =
 
 	assert.equal(result.title, "Endymion");
 	assert.equal(result.cover, "https://img/6.jpg");
+});
+
+test("prefers a translated book over a more-read one without the language", () => {
+	const [result] = selectSeriesBooks([
+		{
+			position: 1,
+			book: book(1, "The Darkness That Comes Before", 963, { editions: [] }),
+		},
+		{
+			position: 1,
+			book: book(2, "En el principio fue la oscuridad", 7, {
+				editions: [{ title: "En el principio fue la oscuridad", image: null }],
+			}),
+		},
+	]);
+
+	assert.equal(result.hardcoverBookId, 2);
+	assert.equal(result.title, "En el principio fue la oscuridad");
 });

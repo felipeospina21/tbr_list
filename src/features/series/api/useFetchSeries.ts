@@ -10,8 +10,9 @@ export function getSeriesQueryKey(seriesId: number, language: string | null) {
 
 /** Google gives codes like "es" or "pt-BR"; Hardcover matches on ISO 639-1. */
 export function toSeriesLanguage(language: string | null | undefined) {
-	const code = language?.slice(0, 2).toLowerCase();
-	return code && /^[a-z]{2}$/.test(code) ? code : null;
+	// Only accept real codes; a name like "Spanish" must not become "sp".
+	const match = language?.match(/^([a-z]{2})(?:-[A-Za-z]+)?$/i);
+	return match ? match[1].toLowerCase() : null;
 }
 
 export function useFetchSeries(

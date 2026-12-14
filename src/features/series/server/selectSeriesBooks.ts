@@ -22,12 +22,17 @@ export type HardcoverBookSeriesRow = {
  * omnibus editions and novellas (fractional positions). Keep one book per
  * whole-number position, preferring the one most Hardcover users have.
  * When the query asked for a language, `editions` holds the most-read
- * edition in that language and its title and cover win.
+ * edition in that language. Translations are sometimes separate books, so
+ * a book with such an edition beats a more-read book without one, and the
+ * edition's title and cover win.
  */
 export function selectSeriesBooks(
 	rows: readonly HardcoverBookSeriesRow[],
 ): SeriesBook[] {
-	const best = new Map<number, { row: HardcoverBookSeriesRow; users: number }>();
+	const best = new Map<
+		number,
+		{ row: HardcoverBookSeriesRow; inLanguage: boolean; users: number }
+	>();
 
 	for (const row of rows) {
 		const position = row.position;
@@ -45,10 +50,15 @@ export function selectSeriesBooks(
 		}
 
 		const users = book.users_count ?? 0;
+		const inLanguage = (book.editions?.length ?? 0) > 0;
 		const current = best.get(position);
 
-		if (!current || users > current.users) {
-			best.set(position, { row, users });
+		if (
+			!current ||
+			(inLanguage && !current.inLanguage) ||
+			(inLanguage === current.inLanguage && users > current.users)
+		) {
+			best.set(position, { row, inLanguage, users });
 		}
 	}
 
