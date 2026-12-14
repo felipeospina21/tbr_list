@@ -30,6 +30,7 @@ const emptyBook: BackfillCandidate = {
 	averageRating: null,
 	ratingsCount: null,
 	moods: [],
+	genres: [],
 };
 
 test("fills missing series fields and moods", () => {
@@ -84,4 +85,22 @@ test("refreshes a series count that has grown", () => {
 
 	assert.deepEqual(plan.series, { seriesCount: 4 });
 	assert.deepEqual(plan.moods, []);
+});
+
+test("replaces Google's generic genres with Hardcover's ranked ones", () => {
+	const plan = planHardcoverBackfill(
+		{ ...emptyBook, genres: ["Fiction"] },
+		{ ...document, genres: ["Fantasy", "Sci-fi", "Science Fiction"] },
+	);
+
+	assert.deepEqual(plan.genres, ["Fantasy", "Science Fiction"]);
+});
+
+test("leaves genres alone when already up to date", () => {
+	const plan = planHardcoverBackfill(
+		{ ...emptyBook, genres: ["Fantasy", "War"] },
+		{ ...document, genres: ["Fantasy", "War"] },
+	);
+
+	assert.equal(plan.genres, null);
 });

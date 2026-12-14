@@ -156,6 +156,8 @@ export const bookGenres = pgTable(
 				onDelete: "cascade",
 			}),
 		genre: text().notNull(),
+		/** 0 = main genre. Hardcover orders genres by how many readers tagged them. */
+		rank: integer().notNull().default(0),
 		createdAt: timestamps.createdAt,
 	},
 	(table) => [

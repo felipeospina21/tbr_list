@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
-import { buildBookIdentityKey, normalizeIsbn, normalizeSubjects } from "@/lib/book";
+import { buildBookIdentityKey, normalizeIsbn } from "@/lib/book";
+import { normalizeGenres } from "@/lib/genres";
 import { buildBookArt } from "@/features/readingList/server/bookArt";
 import { SEARCH_LIMIT } from "../constants";
 import { SearchBook } from "../types/search.types";
@@ -98,7 +99,7 @@ export function mapGoogleBooksVolume(volume: GoogleBooksVolume): SearchBook {
 	const description =
 		getStringOrNull(volumeInfo.description) ?? "No description available.";
 	const pages = typeof volumeInfo.pageCount === "number" ? volumeInfo.pageCount : null;
-	const genres = normalizeSubjects(volumeInfo.categories);
+	const genres = normalizeGenres(volumeInfo.categories);
 	const publishedDate = getStringOrNull(volumeInfo.publishedDate);
 	const publishedYear = parsePublishedYear(publishedDate ?? undefined);
 	const cover = buildGoogleBooksCover(title, volumeInfo);
