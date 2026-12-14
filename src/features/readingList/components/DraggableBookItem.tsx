@@ -10,11 +10,13 @@ interface DraggableBookItemProps {
 	book: ReadingListBook;
 	onBookOptions: (book: ReadingListBook) => void;
 	handleDragEnd: () => void;
+	eagerImage?: boolean;
 }
 export const DraggableBookItem: FC<DraggableBookItemProps> = ({
 	book,
 	onBookOptions,
 	handleDragEnd,
+	eagerImage = false,
 }) => {
 	const controls = useDragControls();
 
@@ -30,7 +32,11 @@ export const DraggableBookItem: FC<DraggableBookItemProps> = ({
 			<BookDetailsDrawer
 				trigger={
 					<div className="flex w-full">
-						<BookImage url={book.cover} title={book.title} />
+						<BookImage
+							url={book.cover}
+							title={book.title}
+							eager={eagerImage}
+						/>
 						<BookMetadata book={book} onBookOptions={onBookOptions} />
 					</div>
 				}

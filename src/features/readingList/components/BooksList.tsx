@@ -9,6 +9,8 @@ import { BookListActions } from "./BookListActions";
 import { DraggableBookItem } from "./DraggableBookItem";
 
 const EMPTY_BOOKS: ReadingListBook[] = [];
+// Covers visible on first paint on a phone; load these eagerly for LCP.
+const EAGER_COVER_COUNT = 3;
 
 interface BooksListProps {
 	currentList: ReadingListType;
@@ -107,7 +109,9 @@ export const BooksList: FC<BooksListProps> = ({ currentList }) => {
 	}
 
 	return (
-		<div className="flex-1 overflow-y-auto pt-4 pb-2">
+		// No overflow here: the page scrolls, and framer-motion's Reorder
+		// auto-scroll targets the nearest overflow:auto ancestor.
+		<div className="flex-1 pt-4 pb-2">
 			<Reorder.Group
 				axis="y"
 				values={localBooks}
@@ -115,12 +119,13 @@ export const BooksList: FC<BooksListProps> = ({ currentList }) => {
 				className="flex flex-col gap-2.5 list-none p-0 m-0"
 			>
 				<AnimatePresence>
-					{localBooks?.map((book) => (
+					{localBooks?.map((book, index) => (
 						<DraggableBookItem
 							key={book.id}
 							book={book}
 							onBookOptions={onBookOptions}
 							handleDragEnd={() => handleDragEnd(book.id)}
+							eagerImage={index < EAGER_COVER_COUNT}
 						/>
 					))}
 				</AnimatePresence>

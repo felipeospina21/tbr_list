@@ -69,7 +69,8 @@ export const NavDock: FC<NavDockProps> = ({ activeNav }) => {
 							<motion.div
 								className="flex items-center justify-center w-10 h-7 rounded-xl"
 								animate={{
-									backgroundColor: isActive ? T.amberDim : "transparent",
+									// Same hue at 0 alpha: "transparent" is not animatable.
+									backgroundColor: isActive ? T.amberDim : "rgba(201,138,56,0)",
 								}}
 								transition={{ type: "spring", stiffness: 400, damping: 30 }}
 							>
