@@ -5,6 +5,13 @@ import type { SearchBook } from "@/features/search/types/search.types";
 import { addBookToReadingList } from "./addBookToReadingList";
 import { upsertBook } from "./upsertBook";
 
+// Test doubles only implement the query-builder calls the code under test uses.
+type Tx = Parameters<typeof upsertBook>[1];
+type DbClientStub = NonNullable<
+	Parameters<typeof addBookToReadingList>[1]
+>["dbClient"];
+type UpsertedBook = Awaited<ReturnType<typeof upsertBook>>;
+
 function createInsertBuilder(options: {
 	returningRows: unknown[];
 	onValues?: (values: unknown) => void;
@@ -59,7 +66,7 @@ test("upsertBook persists a Google-sourced book with a numeric canonical ID", as
 					Object.assign(insertedValues, values as Record<string, unknown>);
 				},
 			}),
-	} as any;
+	} as unknown as Tx;
 
 	const googleBook: SearchBook = {
 		id: "source:google-books:google-volume-id",
@@ -110,7 +117,7 @@ test("addBookToReadingList wires a Google-sourced book through the write flow", 
 	};
 	const insertedItems: Array<Record<string, unknown>> = [];
 	const upsertedSessions: Array<Record<string, unknown>> = [];
-	let upsertBookArgs: any = null;
+	let upsertBookArgs = null as SearchBook | null;
 
 	const tx = {
 		query: {
@@ -147,13 +154,13 @@ test("addBookToReadingList wires a Google-sourced book through the write flow", 
 				where: async () => [{ maxPosition: 3 }],
 			}),
 		}),
-	} as any;
+	} as unknown as Tx;
 
 	const dbClient = {
-		transaction: async (callback: (tx: any) => Promise<SearchBook>) => {
+		transaction: async (callback: (tx: Tx) => Promise<unknown>) => {
 			return callback(tx);
 		},
-	} as any;
+	} as unknown as DbClientStub;
 
 	const googleBook: SearchBook = {
 		id: "source:google-books:google-volume-id",
@@ -194,7 +201,7 @@ test("addBookToReadingList wires a Google-sourced book through the write flow", 
 			enrichBookFn: async (book) => ({ ...book, moods: ["hopeful"] }),
 			upsertBookFn: async (book) => {
 				upsertBookArgs = book;
-				return { id: "upserted-book-id" } as any;
+				return { id: "upserted-book-id" } as UpsertedBook;
 			},
 			upsertUserReadingSessionFn: async (input) => {
 				upsertedSessions.push(input as unknown as Record<string, unknown>);
