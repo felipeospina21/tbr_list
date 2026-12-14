@@ -39,6 +39,7 @@ export async function upsertBook(input: SearchBook, tx: DbClient = db) {
 			seriesName: input.seriesName,
 			seriesPosition: input.seriesPosition,
 			seriesCount: input.seriesCount,
+			hardcoverSeriesId: input.seriesId,
 			subtitle: input.subtitle,
 			rating: input.averageRating,
 			ratingsCount: input.ratingsCount,

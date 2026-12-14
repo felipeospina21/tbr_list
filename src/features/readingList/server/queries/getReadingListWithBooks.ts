@@ -19,6 +19,8 @@ export interface ReadingListBook {
 	seriesName: string | null;
 	seriesPosition: number | null;
 	seriesCount: number | null;
+	seriesId: number | null;
+	language: string | null;
 	position: number;
 	genres: string[];
 	moods: string[];
@@ -54,6 +56,8 @@ export async function getReadingListWithBooks(
 			seriesName: books.seriesName,
 			seriesPosition: books.seriesPosition,
 			seriesCount: books.seriesCount,
+			seriesId: books.hardcoverSeriesId,
+			language: books.language,
 			description: books.description,
 			publisher: books.publisher,
 			publisherYear: books.publishedYear,

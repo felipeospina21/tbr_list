@@ -1,0 +1,1 @@
+ALTER TABLE "books" ADD COLUMN "hardcover_series_id" integer;

@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 import { withSerwist } from "@serwist/turbopack";
 
 const nextConfig: NextConfig = {
+	// A stray lockfile in the home directory made Turbopack treat ~ as the
+	// workspace root, which breaks next/font in dev. Pin it to this project.
+	turbopack: {
+		root: __dirname,
+	},
 	images: {
 		remotePatterns: [
 			{

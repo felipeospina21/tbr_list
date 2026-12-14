@@ -47,6 +47,7 @@ test("returns Google-backed search results", async () => {
 					seriesName: null,
 					seriesPosition: null,
 					seriesCount: null,
+					seriesId: null,
 					genres: ["Science Fiction"],
 					moods: ["epic"],
 					provider: "Google Books",

@@ -6,6 +6,19 @@ import { searchHardcoverDocuments } from "./searchHardcoverDocuments";
 
 type SearchFn = (query: string) => Promise<HardcoverBookDocument[]>;
 
+type MatchableBook = Pick<SearchBook, "title" | "author" | "isbn10" | "isbn13">;
+type EnrichableFields = Pick<
+	SearchBook,
+	| "moods"
+	| "genres"
+	| "seriesName"
+	| "seriesPosition"
+	| "seriesCount"
+	| "seriesId"
+	| "averageRating"
+	| "ratingsCount"
+>;
+
 // Lowercase, strip accents and punctuation so "Império" matches "imperio".
 function normalizeText(value: string) {
 	return value
@@ -16,15 +29,24 @@ function normalizeText(value: string) {
 		.trim();
 }
 
-// Hardcover only supplies what Google Books cannot: moods and series.
+// Hardcover supplies what Google Books lacks (moods, series) and the
+// rating, which covers every edition instead of one Google volume.
 export function shouldEnrichWithHardcover(book: SearchBook) {
-	return (
-		book.source === "google-books" &&
-		(book.moods.length === 0 || book.seriesName === null)
-	);
+	return book.source === "google-books";
 }
 
-function matchesIsbn(book: SearchBook, document: HardcoverBookDocument) {
+function hardcoverRating(document: HardcoverBookDocument) {
+	const { rating, ratings_count: count } = document;
+
+	return typeof rating === "number" && rating > 0
+		? {
+				averageRating: rating,
+				ratingsCount: typeof count === "number" && count > 0 ? count : null,
+			}
+		: {};
+}
+
+function matchesIsbn(book: MatchableBook, document: HardcoverBookDocument) {
 	const isbns = new Set((document.isbns ?? []).map(normalizeIsbn));
 	return (
 		(book.isbn13 !== null && isbns.has(book.isbn13)) ||
@@ -33,7 +55,7 @@ function matchesIsbn(book: SearchBook, document: HardcoverBookDocument) {
 }
 
 function matchesTitleAndAuthor(
-	book: SearchBook,
+	book: MatchableBook,
 	document: HardcoverBookDocument,
 ) {
 	const author = normalizeText(book.author);
@@ -47,7 +69,7 @@ function matchesTitleAndAuthor(
 }
 
 export function findHardcoverMatch(
-	book: SearchBook,
+	book: MatchableBook,
 	documents: readonly HardcoverBookDocument[],
 ) {
 	return (
@@ -57,10 +79,12 @@ export function findHardcoverMatch(
 	);
 }
 
-export function mergeHardcoverData(
-	book: SearchBook,
+// Fills the fields the book is missing. Hardcover's rating, when it has
+// one, replaces Google's.
+export function mergeHardcoverData<T extends EnrichableFields>(
+	book: T,
 	document: HardcoverBookDocument,
-): SearchBook {
+): T {
 	const moods = normalizeSubjects(document.moods);
 	const genres = normalizeSubjects(document.genres);
 
@@ -82,6 +106,8 @@ export function mergeHardcoverData(
 			book.seriesCount ??
 			document.featured_series?.series?.primary_books_count ??
 			null,
+		seriesId: book.seriesId ?? document.featured_series?.series?.id ?? null,
+		...hardcoverRating(document),
 	};
 }
 
