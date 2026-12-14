@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
 		name: "My Reading List App",
 		short_name: "ReadingList",
 		description: "Track and manage your books and reading lists",
-		start_url: "/",
+		start_url: "/reading-app",
 		display: "standalone",
 		background_color: "#ffffff",
 		theme_color: "#000000",

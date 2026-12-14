@@ -8,7 +8,10 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getServerSession } from "next-auth/next";
 import type { FC } from "react";
+import { getAuthOptions } from "@/auth";
 import iconStyles from "@/components/Icon.module.css";
 import { PageSurface } from "@/components/layout/PageSurface";
 import { Badge } from "@/components/ui/Badge";
@@ -117,7 +120,7 @@ const LandingPageAfter: FC = () => (
 
 					<div className={styles.ctaActions}>
 						<Link
-							href="/login?callbackUrl=/reading-list"
+							href="/login?callbackUrl=/reading-app"
 							className={cn(styles.buttonBase, styles.ctaPrimary)}
 						>
 							Start using TBR List
@@ -136,7 +139,14 @@ const LandingPageAfter: FC = () => (
 	</>
 );
 
-export default function LandingPage() {
+export default async function LandingPage() {
+	// The landing page is for discovery; signed-in users go straight to the app.
+	const session = await getServerSession(getAuthOptions());
+
+	if (session?.user?.id) {
+		redirect("/reading-app");
+	}
+
 	return (
 		<PageSurface shellClassName={styles.heroShell} after={<LandingPageAfter />}>
 			<div className={styles.intro}>
@@ -157,7 +167,7 @@ export default function LandingPage() {
 
 				<div className={styles.actions}>
 					<Link
-						href="/login?callbackUrl=/reading-list"
+						href="/login?callbackUrl=/reading-app"
 						className={cn(styles.buttonBase, styles.primaryButton)}
 					>
 						Open the app
