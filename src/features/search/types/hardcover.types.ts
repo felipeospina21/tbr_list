@@ -1,27 +1,7 @@
-export type HardcoverEdition = {
-	id?: string | number;
-	book_id: number;
-	title?: string;
-	subtitle?: string | null;
-	isbn_10?: string | null;
-	isbn_13?: string | null;
-	pages?: number | null;
-	release_date?: string | null;
-	release_year?: number | null;
-	language?: {
-		language?: string | null;
-	} | null;
-	publisher?: {
-		name?: string | null;
-	} | null;
-	image?: {
-		url?: string | null;
-	} | null;
-};
-
 export type HardcoverBookDocument = {
 	id?: string | number;
 	title?: string;
+	alternative_titles?: string[];
 	subtitle?: string;
 	author_names?: string[];
 	description?: string;
@@ -47,17 +27,4 @@ export type HardcoverBookDocument = {
 			primary_books_count?: number;
 		};
 	};
-};
-
-export type HardcoverSearchHighlight = {
-	alternative_titles?: Array<{
-		matched_tokens?: string[];
-		snippet?: string;
-	}>;
-};
-
-export type HardcoverSearchHighlightMatch = {
-	field?: string;
-	snippets?: string[];
-	matched_tokens: string[];
 };

@@ -1,11 +1,9 @@
 import { createHash } from "node:crypto";
 
-import { apiFetch } from "@/lib/api/apiFetch";
 import { buildBookIdentityKey, normalizeIsbn, normalizeSubjects } from "@/lib/book";
 import { buildBookArt } from "@/features/readingList/server/bookArt";
-import { HARDCOVER_API_KEY, SEARCH_LIMIT } from "../constants";
+import { SEARCH_LIMIT } from "../constants";
 import { SearchBook } from "../types/search.types";
-import { searchHardcover } from "./searchHardcover";
 
 type GoogleBooksIndustryIdentifier = {
 	type?: string;
@@ -40,18 +38,11 @@ type GoogleBooksSearchResponse = {
 	items?: GoogleBooksVolume[];
 };
 
-type SearchFn = typeof searchHardcover;
-
-function normalizeSearchText(value: string) {
-	return value
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, " ")
-		.replace(/\s+/g, " ")
-		.trim();
-}
-
+// books.canonical_id is a Postgres `integer` (max 2^31 - 1), so keep 31 bits.
 function buildGoogleBooksCanonicalId(sourceBookId: string) {
-	const hash = createHash("sha256").update(sourceBookId).digest().readUInt32BE(0);
+	const hash =
+		createHash("sha256").update(sourceBookId).digest().readUInt32BE(0) &
+		0x7fffffff;
 	return hash === 0 ? 1 : hash;
 }
 
@@ -149,125 +140,29 @@ export function mapGoogleBooksVolume(volume: GoogleBooksVolume): SearchBook {
 	};
 }
 
-function isGeneratedCover(cover: string) {
-	return cover.startsWith("data:image/svg+xml");
-}
-
-function shouldEnrichWithHardcover(book: SearchBook) {
-	return (
-		book.moods.length === 0 ||
-		book.genres.length === 0 ||
-		book.description === "No description available." ||
-		isGeneratedCover(book.cover) ||
-		book.publisher === null ||
-		book.language === null ||
-		book.publishedYear === null ||
-		book.publishedDate === null ||
-		book.pages === null ||
-		book.averageRating === null ||
-		book.ratingsCount === null ||
-		book.seriesName === null
-	);
-}
-
-function mergeBookData(primary: SearchBook, secondary: SearchBook): SearchBook {
-	return {
-		...primary,
-		title: primary.title || secondary.title,
-		subtitle: primary.subtitle ?? secondary.subtitle,
-		author: primary.author || secondary.author,
-		pages: primary.pages ?? secondary.pages,
-		language: primary.language ?? secondary.language,
-		publishedYear: primary.publishedYear ?? secondary.publishedYear,
-		publishedDate: primary.publishedDate ?? secondary.publishedDate,
-		publisher: primary.publisher ?? secondary.publisher,
-		averageRating: primary.averageRating ?? secondary.averageRating,
-		ratingsCount: primary.ratingsCount ?? secondary.ratingsCount,
-		description:
-			primary.description === "No description available."
-				? secondary.description
-				: primary.description,
-		cover: isGeneratedCover(primary.cover) ? secondary.cover : primary.cover,
-		accent: primary.accent,
-		seriesName: primary.seriesName ?? secondary.seriesName,
-		seriesPosition: primary.seriesPosition ?? secondary.seriesPosition,
-		seriesCount: primary.seriesCount ?? secondary.seriesCount,
-		isbn10: primary.isbn10 ?? secondary.isbn10,
-		isbn13: primary.isbn13 ?? secondary.isbn13,
-		genres: primary.genres.length > 0 ? primary.genres : secondary.genres,
-		moods: primary.moods.length > 0 ? primary.moods : secondary.moods,
-		provider: "Google Books" as const,
-	};
-}
-
-async function findBestHardcoverMatch(
-	queryBook: SearchBook,
-	searchFn: SearchFn = searchHardcover,
-) {
-	if (searchFn === searchHardcover && !HARDCOVER_API_KEY?.trim()) {
-		return null;
-	}
-
-	const response = await searchFn(`${queryBook.title} ${queryBook.author}`.trim());
-	const results = response.results ?? [];
-
-	if (results.length === 0) {
-		return null;
-	}
-
-	const targetTitle = normalizeSearchText(queryBook.title);
-	const targetAuthor = normalizeSearchText(queryBook.author);
-
-	return (
-		results.find(
-			(book) =>
-				normalizeSearchText(book.title) === targetTitle &&
-				normalizeSearchText(book.author) === targetAuthor,
-		) ??
-		results.find((book) => normalizeSearchText(book.title) === targetTitle) ??
-		results[0] ??
-		null
-	);
-}
-
-export async function enrichGoogleBookWithHardcover(
-	book: SearchBook,
-	searchFn: SearchFn = searchHardcover,
-) {
-	if (!shouldEnrichWithHardcover(book)) {
-		return book;
-	}
-
-	try {
-		const hardcoverBook = await findBestHardcoverMatch(book, searchFn);
-		if (!hardcoverBook) {
-			return book;
-		}
-
-		return mergeBookData(book, hardcoverBook);
-	} catch {
-		return book;
-	}
-}
-
 export async function searchGoogleBooks(query: string): Promise<{
 	results: SearchBook[];
 }> {
-	const response = await apiFetch<GoogleBooksSearchResponse>(
-		`https://www.googleapis.com/books/v1/volumes?${new URLSearchParams({
-			q: query,
-			maxResults: String(SEARCH_LIMIT),
-			printType: "books",
-			orderBy: "relevance",
-		})}`,
-	);
+	const params = new URLSearchParams({
+		q: query,
+		maxResults: String(SEARCH_LIMIT),
+		printType: "books",
+		orderBy: "relevance",
+	});
 
-	const mappedResults = (response.items ?? []).map(mapGoogleBooksVolume);
-	const enrichedResults = await Promise.all(
-		mappedResults.map((book) => enrichGoogleBookWithHardcover(book)),
-	);
+	if (process.env.GOOGLE_BOOKS_API_KEY) {
+		params.set("key", process.env.GOOGLE_BOOKS_API_KEY);
+	}
 
-	return { results: enrichedResults };
+	// Plain fetch: apiFetch unwraps `json.data`, which Google's API does not use.
+	const res = await fetch(`https://www.googleapis.com/books/v1/volumes?${params}`);
+	const json = (await res.json()) as GoogleBooksSearchResponse & {
+		error?: { message?: string };
+	};
+
+	if (!res.ok) {
+		throw new Error(json.error?.message ?? `Google Books error ${res.status}`);
+	}
+
+	return { results: (json.items ?? []).map(mapGoogleBooksVolume) };
 }
-
-export { shouldEnrichWithHardcover };

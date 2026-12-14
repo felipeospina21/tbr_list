@@ -41,8 +41,8 @@ export const SearchSuggestions: FC<SearchSuggestionsProps> = ({
 			return (
 				addedBook.id === Number(book.sourceBookId) ||
 				addedBook.sourceBookId === book.sourceBookId ||
-				addedBook.isbn10 === book.isbn10 ||
-				addedBook.isbn13 === book.isbn13
+				(book.isbn10 !== null && addedBook.isbn10 === book.isbn10) ||
+				(book.isbn13 !== null && addedBook.isbn13 === book.isbn13)
 			);
 		});
 	};
@@ -60,6 +60,15 @@ export const SearchSuggestions: FC<SearchSuggestionsProps> = ({
 					style={{ color: T.stoneLight }}
 				>
 					Suggested Reads
+				</p>
+			)}
+			{addBookMutation.isError && (
+				<p
+					role="alert"
+					className="font-nunito text-sm mb-3 px-3 py-2 rounded-lg border border-red-900/60 bg-red-950/30 text-red-200"
+				>
+					Couldn&apos;t add &ldquo;{addBookMutation.variables?.book.title}
+					&rdquo;. Please try again.
 				</p>
 			)}
 			<div className="flex flex-col gap-2.5">

@@ -191,6 +191,7 @@ test("addBookToReadingList wires a Google-sourced book through the write flow", 
 		},
 		{
 			dbClient,
+			enrichBookFn: async (book) => ({ ...book, moods: ["hopeful"] }),
 			upsertBookFn: async (book) => {
 				upsertBookArgs = book;
 				return { id: "upserted-book-id" } as any;

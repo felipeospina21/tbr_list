@@ -1,12 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { SearchBook } from "../types/search.types";
-import {
-	enrichGoogleBookWithHardcover,
-	mapGoogleBooksVolume,
-	shouldEnrichWithHardcover,
-} from "./searchGoogleBooks";
+import { mapGoogleBooksVolume } from "./searchGoogleBooks";
 
 test("maps Google Books volumes with safe fallbacks", () => {
 	const book = mapGoogleBooksVolume({
@@ -69,92 +64,9 @@ test("maps Google Books identifiers and published dates when present", () => {
 	assert.equal(book.ratingsCount, 128);
 });
 
-test("skips Hardcover enrichment when Google data is already complete", async () => {
-	const completeBook = {
-		...mapGoogleBooksVolume({
-			id: "google-complete",
-			volumeInfo: {
-				title: "Complete Title",
-				authors: ["Complete Author"],
-				description: "Complete description.",
-				pageCount: 200,
-				categories: ["Literary Fiction"],
-				language: "en",
-				publisher: "Complete Press",
-				publishedDate: "2023-09-12",
-				averageRating: 4.5,
-				ratingsCount: 50,
-				imageLinks: {
-					thumbnail: "https://example.com/cover.jpg",
-				},
-			},
-		}),
-		moods: ["calm"],
-		seriesName: "The Complete Series",
-		seriesPosition: 1,
-		seriesCount: 3,
-	} satisfies SearchBook;
-
-	let searchCalls = 0;
-	const result = await enrichGoogleBookWithHardcover(
-		completeBook,
-		async () => {
-			searchCalls += 1;
-			return { results: [] };
-		},
-	);
-
-	assert.equal(searchCalls, 0);
-	assert.equal(result, completeBook);
-	assert.equal(shouldEnrichWithHardcover(completeBook), false);
-});
-
-test("enriches incomplete Google data from Hardcover when available", async () => {
-	const googleBook = mapGoogleBooksVolume({
-		id: "google-incomplete",
-		volumeInfo: {
-			title: "Incomplete Title",
-			authors: ["Primary Author"],
-		},
-	});
-
-	const hardcoverBook = {
-		...googleBook,
-		source: "hardcover",
-		sourceBookId: "hardcover-1",
-		bookId: 9001,
-		title: "Incomplete Title",
-		author: "Primary Author",
-		description: "Hardcover description.",
-		cover: "https://covers.example/hardcover.jpg",
-		publisher: "Hardcover Press",
-		publishedDate: "2025-03-10",
-		publishedYear: 2025,
-		pages: 240,
-		language: "en",
-		genres: ["Fantasy"],
-		moods: ["hopeful", "wistful"],
-		seriesName: "Hardcover Series",
-		seriesPosition: 2,
-		seriesCount: 5,
-		provider: "Hardcover",
-	} satisfies SearchBook;
-
-	let searchCalls = 0;
-	const result = await enrichGoogleBookWithHardcover(
-		googleBook,
-		async () => {
-			searchCalls += 1;
-			return { results: [hardcoverBook] };
-		},
-	);
-
-	assert.equal(searchCalls, 1);
-	assert.equal(result.description, "Hardcover description.");
-	assert.equal(result.cover, "https://covers.example/hardcover.jpg");
-	assert.equal(result.publisher, "Hardcover Press");
-	assert.equal(result.pages, 240);
-	assert.deepEqual(result.moods, ["hopeful", "wistful"]);
-	assert.deepEqual(result.genres, ["Fantasy"]);
-	assert.equal(shouldEnrichWithHardcover(googleBook), true);
+test("Google Books canonical IDs fit in a Postgres integer", () => {
+	for (let i = 0; i < 500; i++) {
+		const { bookId } = mapGoogleBooksVolume({ id: `volume-${i}` });
+		assert.ok(Number.isInteger(bookId) && bookId > 0 && bookId <= 2147483647);
+	}
 });
