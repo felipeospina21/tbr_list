@@ -25,11 +25,12 @@ export const SearchSuggestions: FC<SearchSuggestionsProps> = ({
 	const isEmpty = !query && (!books || !books.length);
 	const isFetching = addBookMutation.isPending || readingListQuery.isFetching;
 
-	const addedBooks = readingListQuery.data?.items.books.map((book) => ({
-		id: book.canonicalId,
-		isbn10: book.isbn10,
-		isbn13: book.isbn13,
-	}));
+		const addedBooks = readingListQuery.data?.items.books.map((book) => ({
+			id: book.canonicalId,
+			sourceBookId: book.sourceBookId,
+			isbn10: book.isbn10,
+			isbn13: book.isbn13,
+		}));
 
 	const addBook = (book: SearchBook) => {
 		addBookMutation.mutate({ book, type: "to_be_read" });
@@ -39,6 +40,7 @@ export const SearchSuggestions: FC<SearchSuggestionsProps> = ({
 		return addedBooks?.some((addedBook) => {
 			return (
 				addedBook.id === Number(book.sourceBookId) ||
+				addedBook.sourceBookId === book.sourceBookId ||
 				addedBook.isbn10 === book.isbn10 ||
 				addedBook.isbn13 === book.isbn13
 			);
