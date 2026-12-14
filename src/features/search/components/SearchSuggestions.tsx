@@ -25,11 +25,12 @@ export const SearchSuggestions: FC<SearchSuggestionsProps> = ({
 	const isEmpty = !query && (!books || !books.length);
 	const isFetching = addBookMutation.isPending || readingListQuery.isFetching;
 
-	const addedBooks = readingListQuery.data?.items.books.map((book) => ({
-		id: book.canonicalId,
-		isbn10: book.isbn10,
-		isbn13: book.isbn13,
-	}));
+		const addedBooks = readingListQuery.data?.items.books.map((book) => ({
+			id: book.canonicalId,
+			sourceBookId: book.sourceBookId,
+			isbn10: book.isbn10,
+			isbn13: book.isbn13,
+		}));
 
 	const addBook = (book: SearchBook) => {
 		addBookMutation.mutate({ book, type: "to_be_read" });
@@ -39,8 +40,9 @@ export const SearchSuggestions: FC<SearchSuggestionsProps> = ({
 		return addedBooks?.some((addedBook) => {
 			return (
 				addedBook.id === Number(book.sourceBookId) ||
-				addedBook.isbn10 === book.isbn10 ||
-				addedBook.isbn13 === book.isbn13
+				addedBook.sourceBookId === book.sourceBookId ||
+				(book.isbn10 !== null && addedBook.isbn10 === book.isbn10) ||
+				(book.isbn13 !== null && addedBook.isbn13 === book.isbn13)
 			);
 		});
 	};
@@ -58,6 +60,15 @@ export const SearchSuggestions: FC<SearchSuggestionsProps> = ({
 					style={{ color: T.stoneLight }}
 				>
 					Suggested Reads
+				</p>
+			)}
+			{addBookMutation.isError && (
+				<p
+					role="alert"
+					className="font-nunito text-sm mb-3 px-3 py-2 rounded-lg border border-red-900/60 bg-red-950/30 text-red-200"
+				>
+					Couldn&apos;t add &ldquo;{addBookMutation.variables?.book.title}
+					&rdquo;. Please try again.
 				</p>
 			)}
 			<div className="flex flex-col gap-2.5">

@@ -40,7 +40,12 @@ export default function RootLayout({
 		>
 			<body className={styles.body}>
 				<ReactQueryProvider>
-					<SerwistProvider swUrl="/serwist/sw.js">{children}</SerwistProvider>
+					<SerwistProvider
+						swUrl="/serwist/sw.js"
+						disable={process.env.NODE_ENV === "development"}
+					>
+						{children}
+					</SerwistProvider>
 				</ReactQueryProvider>
 			</body>
 		</html>

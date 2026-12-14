@@ -14,7 +14,7 @@ const ReadingListLayout: FC<ReadingListLayoutProps> = async ({ children }) => {
 	const session = await getServerSession(getAuthOptions());
 
 	if (!session?.user?.id) {
-		redirect("/login?callbackUrl=/");
+		redirect("/login?callbackUrl=/reading-app");
 	}
 
 	return (

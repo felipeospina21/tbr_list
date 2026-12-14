@@ -11,6 +11,7 @@ import { ReadingListType } from "@/features/readingList/types";
 
 export interface ReadingListBook {
 	id: string;
+	sourceBookId: string;
 	title: string;
 	author: string;
 	cover: string;
@@ -43,9 +44,10 @@ export async function getReadingListWithBooks(
 ) {
 	// 1. Fetch the distinct list of books and their list position metrics (Exactly 1 row per book)
 	const baseBooks = await db
-		.select({
-			id: books.id,
-			title: books.title,
+			.select({
+				id: books.id,
+				sourceBookId: books.primarySourceBookId,
+				title: books.title,
 			author: books.author,
 			cover: books.cover,
 			pages: books.pages,

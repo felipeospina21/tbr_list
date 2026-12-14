@@ -1,9 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 
-import { db } from "@/db/drizzle";
+import { db, DbClient } from "@/db/drizzle";
 import { readingListItems, readingLists } from "@/db/schema";
 import { ReadingListType } from "@/features/readingList/types";
 import { SearchBook } from "@/features/search/types/search.types";
+import { enrichBookWithHardcover } from "@/features/search/api/enrichBookWithHardcover";
 import { upsertBook } from "./upsertBook";
 import { upsertUserReadingSession } from "./upsertUserReadingSession";
 
@@ -13,10 +14,29 @@ export type AddBookToReadingListInput = {
 	book: SearchBook;
 };
 
-export async function addBookToReadingList(input: AddBookToReadingListInput) {
-	return db.transaction(async (tx) => {
+export type AddBookToReadingListDeps = {
+	dbClient?: Pick<DbClient, "transaction">;
+	enrichBookFn?: typeof enrichBookWithHardcover;
+	upsertBookFn?: typeof upsertBook;
+	upsertUserReadingSessionFn?: typeof upsertUserReadingSession;
+};
+
+export async function addBookToReadingList(
+	input: AddBookToReadingListInput,
+	deps: AddBookToReadingListDeps = {},
+) {
+	const dbClient = deps.dbClient ?? db;
+	const enrichBookFn = deps.enrichBookFn ?? enrichBookWithHardcover;
+	const upsertBookFn = deps.upsertBookFn ?? upsertBook;
+	const upsertUserReadingSessionFn =
+		deps.upsertUserReadingSessionFn ?? upsertUserReadingSession;
+
+	// Network call to Hardcover stays outside the DB transaction.
+	const enrichedBook = await enrichBookFn(input.book);
+
+	return dbClient.transaction(async (tx) => {
 		// 1. Upsert the book into the main books registry
-		const book = await upsertBook(input.book, tx);
+		const book = await upsertBookFn(enrichedBook, tx);
 
 		// 2. Find or create the reading list
 		let list = await tx.query.readingLists.findFirst({
@@ -74,7 +94,7 @@ export async function addBookToReadingList(input: AddBookToReadingListInput) {
 		});
 
 		// 5. Sync the Session/Stats row
-		await upsertUserReadingSession(
+		await upsertUserReadingSessionFn(
 			{
 				userId: input.userId,
 				bookId: book.id,

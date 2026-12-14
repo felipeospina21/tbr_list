@@ -62,10 +62,6 @@ export function normalizeSubjects(subjects: readonly string[] | undefined) {
 	];
 }
 
-export function formatSeriesPosition(position: number | undefined) {
-	return typeof position === "number" ? String(position) : null;
-}
-
 export function getBookSeriesString(
 	name: string | null,
 	position: number | null,
