@@ -50,6 +50,13 @@
       "when": 1797283940786,
       "tag": "0006_book_genre_rank",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797370340786,
+      "tag": "0007_lowercase_book_moods",
+      "breakpoints": true
     }
   ]
 }
