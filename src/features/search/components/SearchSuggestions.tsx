@@ -1,12 +1,13 @@
 import { CheckCircle, Plus } from "lucide-react";
 import Image from "next/image";
-import { FC } from "react";
+import { FC, useState } from "react";
 import { Spinner } from "@/components/ui/Spinner";
 import { useAddBookToReadingList } from "@/features/readingList/api/useAddBookToReadingList";
 import { useFetchReadingList } from "@/features/readingList/api/useFetchReadingList";
 import { cn } from "@/lib/utils";
 import { T } from "@/tokens";
 import { SearchBook } from "../types/search.types";
+import { SearchBookDetailsDrawer } from "./SearchBookDetailsDrawer";
 
 interface SearchSuggestionsProps {
 	query: string;
@@ -19,18 +20,19 @@ export const SearchSuggestions: FC<SearchSuggestionsProps> = ({
 	books,
 	isPending,
 }) => {
+	const [selectedBook, setSelectedBook] = useState<SearchBook | null>(null);
 	const readingListQuery = useFetchReadingList("to_be_read");
 	const addBookMutation = useAddBookToReadingList();
 
 	const isEmpty = !query && (!books || !books.length);
 	const isFetching = addBookMutation.isPending || readingListQuery.isFetching;
 
-		const addedBooks = readingListQuery.data?.items.books.map((book) => ({
-			id: book.canonicalId,
-			sourceBookId: book.sourceBookId,
-			isbn10: book.isbn10,
-			isbn13: book.isbn13,
-		}));
+	const addedBooks = readingListQuery.data?.items.books.map((book) => ({
+		id: book.canonicalId,
+		sourceBookId: book.sourceBookId,
+		isbn10: book.isbn10,
+		isbn13: book.isbn13,
+	}));
 
 	const addBook = (book: SearchBook) => {
 		addBookMutation.mutate({ book, type: "to_be_read" });
@@ -91,42 +93,50 @@ export const SearchSuggestions: FC<SearchSuggestionsProps> = ({
 								border: `1px solid ${T.stone}`,
 							}}
 						>
-							<div
-								className="flex-shrink-0"
-								style={{ width: 68, minHeight: 104 }}
+							<button
+								type="button"
+								onClick={() => setSelectedBook(book)}
+								className="flex flex-1 items-stretch min-w-0 text-left"
 							>
-								<Image
-									src={book.cover}
-									alt={book.title}
-									className="w-full h-full object-cover"
-									width={100}
-									height={150}
-								/>
-							</div>
-							<div className="flex-1 py-3 px-3 flex flex-col justify-between min-w-0">
-								<div>
-									<p
-										className="font-lora text-sm font-semibold leading-tight line-clamp-2"
-										style={{ color: T.paper }}
-									>
-										{book.title}
-									</p>
-									<p
-										className="font-nunito text-xs mt-0.5"
-										style={{ color: T.paperDim }}
-									>
-										{book.author} · {book.publishedYear}
-									</p>
-									<span
-										className="inline-block font-nunito text-xs px-2 py-0.5 rounded-full mt-1.5"
-										style={{ backgroundColor: T.stone, color: T.paperDim }}
-									>
-										{book.genres[0]}
-									</span>
+								<div
+									className="flex-shrink-0"
+									style={{ width: 68, minHeight: 104 }}
+								>
+									<Image
+										src={book.cover}
+										alt={book.title}
+										className="w-full h-full object-cover"
+										width={100}
+										height={150}
+									/>
 								</div>
-							</div>
+								<div className="flex-1 py-3 px-3 flex flex-col justify-between min-w-0">
+									<div>
+										<p
+											className="font-lora text-sm font-semibold leading-tight line-clamp-2"
+											style={{ color: T.paper }}
+										>
+											{book.title}
+										</p>
+										<p
+											className="font-nunito text-xs mt-0.5"
+											style={{ color: T.paperDim }}
+										>
+											{book.author} · {book.publishedYear}
+										</p>
+										<span
+											className="inline-block font-nunito text-xs px-2 py-0.5 rounded-full mt-1.5"
+											style={{ backgroundColor: T.stone, color: T.paperDim }}
+										>
+											{book.genres[0]}
+										</span>
+									</div>
+								</div>
+							</button>
 							<div className="flex items-center pr-3">
 								<button
+									type="button"
+									aria-label={`Add ${book.title} to TBR`}
 									className="flex items-center justify-center w-9 h-9 rounded-full transition-all active:scale-90"
 									style={{
 										backgroundColor: T.amber,
@@ -154,6 +164,13 @@ export const SearchSuggestions: FC<SearchSuggestionsProps> = ({
 					</div>
 				)}
 			</div>
+			<SearchBookDetailsDrawer
+				book={selectedBook}
+				isAdded={selectedBook ? Boolean(isBookAdded(selectedBook)) : false}
+				isAdding={addBookMutation.isPending}
+				onAdd={addBook}
+				onClose={() => setSelectedBook(null)}
+			/>
 		</div>
 	);
 };

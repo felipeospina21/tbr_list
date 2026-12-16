@@ -105,3 +105,18 @@ export function getRatingString(rating: number | null, count: number | null) {
 
 	return "";
 }
+
+/** Google descriptions can contain HTML; turn them into plain text. */
+export function htmlToText(html: string) {
+	return html
+		.replace(/<(br|\/p|\/li|\/div)\s*\/?>/gi, "\n")
+		.replace(/<[^>]*>/g, "")
+		.replace(/&nbsp;/g, " ")
+		.replace(/&lt;/g, "<")
+		.replace(/&gt;/g, ">")
+		.replace(/&quot;/g, '"')
+		.replace(/&#0?39;/g, "'")
+		.replace(/&amp;/g, "&")
+		.replace(/\n{3,}/g, "\n\n")
+		.trim();
+}
