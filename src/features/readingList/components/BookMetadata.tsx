@@ -2,6 +2,7 @@ import { BookOpen, MoreVertical } from "lucide-react";
 import { FC, MouseEvent } from "react";
 import { getBookSeriesString } from "@/lib/book";
 import { ReadingListBook } from "../server/queries/getReadingListWithBooks";
+import { formatTag } from "../utils/listFilterLabels";
 
 interface BookMetadataProps {
 	book: ReadingListBook;
@@ -114,7 +115,7 @@ const BookMetadataTags = ({
 					key={idx}
 					className="font-nunito text-xs px-2 py-0.5 rounded-full font-semibold bg-amber-dim text-amber-bright"
 				>
-					{mood}
+					{formatTag(mood)}
 				</span>
 			))}
 		</div>

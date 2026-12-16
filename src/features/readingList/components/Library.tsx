@@ -52,7 +52,10 @@ export const Library = () => {
 				/>
 			)}
 
+			{/* Keyed by list so each list mounts fresh instead of animating
+			    the previous list's books out while the new ones come in. */}
 			<BooksList
+				key={currentList}
 				currentList={currentList}
 				filters={filters}
 				onClearFilters={clearFilters}

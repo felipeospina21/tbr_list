@@ -1,5 +1,6 @@
-import { normalizeIsbn, normalizeSubjects } from "@/lib/book";
+import { normalizeIsbn } from "@/lib/book";
 import { normalizeGenres } from "@/lib/genres";
+import { normalizeMoods } from "@/lib/moods";
 import { HARDCOVER_API_KEY } from "../constants";
 import { HardcoverBookDocument } from "../types/hardcover.types";
 import { SearchBook } from "../types/search.types";
@@ -86,7 +87,7 @@ export function mergeHardcoverData<T extends EnrichableFields>(
 	book: T,
 	document: HardcoverBookDocument,
 ): T {
-	const moods = normalizeSubjects(document.moods);
+	const moods = normalizeMoods(document.moods);
 	const genres = normalizeGenres(document.genres);
 
 	return {

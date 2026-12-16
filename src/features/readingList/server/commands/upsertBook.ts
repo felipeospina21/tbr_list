@@ -2,6 +2,7 @@ import { DbClient, db } from "@/db/drizzle";
 import { bookGenres, bookMoods, books } from "@/db/schema";
 import { SearchBook } from "@/features/search/types/search.types";
 import { normalizeGenres } from "@/lib/genres";
+import { normalizeMoods } from "@/lib/moods";
 
 export async function upsertBook(input: SearchBook, tx: DbClient = db) {
 	let existingBook = null;
@@ -71,9 +72,10 @@ export async function upsertBook(input: SearchBook, tx: DbClient = db) {
 	}
 
 	// 6. Batch attach the book mood tags
-	if (input.moods && input.moods.length > 0) {
+	const moods = normalizeMoods(input.moods);
+	if (moods.length > 0) {
 		await tx.insert(bookMoods).values(
-			input.moods.map((mood) => ({
+			moods.map((mood) => ({
 				bookId: book.id,
 				mood,
 			})),
