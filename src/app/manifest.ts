@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
 		description: "Track and manage your books and reading lists",
 		start_url: "/reading-app",
 		display: "standalone",
-		background_color: "#ffffff",
-		theme_color: "#000000",
+		background_color: "#13171c",
+		theme_color: "#13171c",
 		icons: [
 			{
 				src: "/tbr_icon_192x192.png",

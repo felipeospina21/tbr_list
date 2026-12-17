@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#13171c"/>
+  <!-- the queue: two books waiting, one lifted out of order -->
+  <g>
+    <rect x="106" y="296" width="300" height="60" rx="10" fill="#e8e0d0"/>
+    <rect x="136" y="296" width="10" height="60" fill="#13171c" opacity=".22"/>
+    <rect x="160" y="296" width="6" height="60" fill="#13171c" opacity=".22"/>
+  </g>
+  <g>
+    <rect x="132" y="228" width="260" height="60" rx="10" fill="#b8ad9e"/>
+    <rect x="162" y="228" width="10" height="60" fill="#13171c" opacity=".22"/>
+    <rect x="186" y="228" width="6" height="60" fill="#13171c" opacity=".22"/>
+  </g>
+  <g transform="translate(0 -12) rotate(-7 280 190)">
+    <rect x="150" y="160" width="260" height="60" rx="10" fill="#e8a84a"/>
+    <rect x="180" y="160" width="10" height="60" fill="#13171c" opacity=".25"/>
+    <rect x="204" y="160" width="6" height="60" fill="#13171c" opacity=".25"/>
+  </g>
+</svg>
