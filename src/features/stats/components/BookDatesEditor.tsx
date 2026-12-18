@@ -5,7 +5,7 @@ import { useUpdateSessionDates } from "../api/useUpdateSessionDates";
 import { fromDateInput, toDateInput } from "../utils/dateInput";
 import { formatDate } from "../utils/formatDate";
 import type { ActivityEntry } from "../utils/readingActivity";
-import { DateSelect } from "./DateSelect";
+import { DateCalendar } from "./DateCalendar";
 
 const END_LABELS = {
 	reading: null,
@@ -54,9 +54,9 @@ const DatesForm: FC<FormProps> = ({ entry, onDone }) => {
 
 	return (
 		<div className="flex flex-col gap-3">
-			<DateSelect label="Started" value={started} onChange={setStarted} />
+			<DateCalendar label="Started" value={started} onChange={setStarted} />
 			{endLabel && (
-				<DateSelect label={endLabel} value={ended} onChange={setEnded} />
+				<DateCalendar label={endLabel} value={ended} onChange={setEnded} />
 			)}
 			{(error || mutation.isError) && (
 				<p role="alert" className="text-xs text-ember">
