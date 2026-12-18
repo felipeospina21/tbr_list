@@ -22,10 +22,12 @@ export type ReadingTime = {
 
 export type MonthStreaks = { current: number; longest: number };
 
-type ActivityEntry = {
+export type ActivityEntry = {
 	bookId: string;
+	status: "reading" | "finished" | "did_not_finish";
 	startedReadingAt: string | null;
 	finishedAt: string | null;
+	dnfAt: string | null;
 };
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -55,7 +57,7 @@ export function joinFinishedBooks(
 
 	return activity.flatMap((entry) => {
 		const book = byId.get(entry.bookId);
-		if (!book || !entry.finishedAt) return [];
+		if (!book || entry.status !== "finished" || !entry.finishedAt) return [];
 
 		return [
 			{
@@ -195,7 +197,7 @@ export function getStartDates(
 	const dates = new Map<string, Date>();
 
 	for (const entry of activity) {
-		if (!entry.finishedAt && entry.startedReadingAt) {
+		if (entry.status === "reading" && entry.startedReadingAt) {
 			dates.set(entry.bookId, new Date(entry.startedReadingAt));
 		}
 	}
