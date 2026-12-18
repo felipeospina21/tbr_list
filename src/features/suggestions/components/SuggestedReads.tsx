@@ -22,6 +22,22 @@ export const SuggestedReads = () => {
 		);
 	}
 
+	if (suggestions.isError) {
+		return (
+			<div className="flex flex-col items-start gap-2 px-4 pt-6 text-sm text-paper-dim">
+				<p>Couldn&apos;t load suggestions right now.</p>
+				<button
+					type="button"
+					onClick={() => suggestions.refetch()}
+					disabled={suggestions.isFetching}
+					className="rounded-lg bg-surface px-3 py-1.5 text-xs font-semibold text-paper disabled:opacity-60"
+				>
+					Try again
+				</button>
+			</div>
+		);
+	}
+
 	const shown = arrangeSuggestions(
 		suggestions.data ?? [],
 		SEARCH_PAGE_SUGGESTIONS,
@@ -30,7 +46,7 @@ export const SuggestedReads = () => {
 	if (shown.length === 0) {
 		return (
 			<p className="px-4 pt-6 text-sm text-paper-dim">
-				Finish a few books and suggestions will show up here.
+				Add or finish a few books and suggestions will show up here.
 			</p>
 		);
 	}

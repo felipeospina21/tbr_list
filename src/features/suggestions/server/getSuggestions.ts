@@ -1,4 +1,5 @@
 import { searchHardcoverDocuments } from "@/features/search/api/searchHardcoverDocuments";
+import { AppError } from "@/lib/errors/AppError";
 import { CANDIDATES_PER_QUERY, SEARCH_DELAY_MS } from "../constants";
 import type {
 	Candidate,
@@ -59,9 +60,11 @@ export async function getSuggestions(
 	if (isProfileEmpty(profile)) return [];
 
 	const candidates: Candidate[] = [];
+	const searches = buildSearches(profile);
+	let failed = 0;
 
 	// One at a time: Hardcover rate-limits bursts.
-	for (const [i, search] of buildSearches(profile).entries()) {
+	for (const [i, search] of searches.entries()) {
 		if (i > 0 && delayMs > 0) {
 			await new Promise((resolve) => setTimeout(resolve, delayMs));
 		}
@@ -80,8 +83,19 @@ export async function getSuggestions(
 				}
 			}
 		} catch (error) {
+			failed += 1;
 			console.warn("Suggestion search failed", search.query, error);
 		}
+	}
+
+	// Nothing came back because every search failed (a rate limit, say): an
+	// error, not "no suggestions", so the empty list is not cached as a result.
+	if (searches.length > 0 && failed === searches.length) {
+		throw new AppError(
+			"Suggestions are temporarily unavailable.",
+			503,
+			"UNAVAILABLE",
+		);
 	}
 
 	return rankSuggestions(candidates, profile, ownedBooks(rows));

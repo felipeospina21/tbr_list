@@ -94,3 +94,17 @@ test("leaves out suggestions the reader is not interested in", async () => {
 		["Ilium"],
 	);
 });
+
+test("fails when every search fails, instead of returning an empty list", async () => {
+	await assert.rejects(
+		getSuggestions("u1", {
+			delayMs: 0,
+			getRowsFn: async () => [finished],
+			getDismissedFn: async () => new Set<string>(),
+			searchFn: async () => {
+				throw new Error("rate limited");
+			},
+		}),
+		/temporarily unavailable/,
+	);
+});
