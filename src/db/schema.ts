@@ -69,6 +69,9 @@ export const userReadingSessions = pgTable(
 		startedReadingAt: timestamp({ withTimezone: true, mode: "date" }),
 		finishedAt: timestamp({ withTimezone: true, mode: "date" }),
 		dnfAt: timestamp({ withTimezone: true, mode: "date" }),
+
+		/** How far into the book, 0 to 100. Set by the user while reading. */
+		progressPercent: real(),
 	},
 	(table) => [
 		index("idx_reading_sessions_user_book").on(table.userId, table.bookId),

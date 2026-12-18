@@ -9,6 +9,8 @@ export interface ReadingActivityEntry {
 	/** Null for books still being read, or finished before dates were recorded. */
 	finishedAt: string | null;
 	dnfAt: string | null;
+	/** 0 to 100, set while reading. */
+	progressPercent: number | null;
 }
 
 /** Books that are started, with the dates they were started and ended. */
@@ -22,6 +24,7 @@ export async function getReadingActivity(
 			startedReadingAt: userReadingSessions.startedReadingAt,
 			finishedAt: userReadingSessions.finishedAt,
 			dnfAt: userReadingSessions.dnfAt,
+			progressPercent: userReadingSessions.progressPercent,
 		})
 		.from(userReadingSessions)
 		.where(
@@ -45,6 +48,7 @@ export async function getReadingActivity(
 						startedReadingAt: row.startedReadingAt?.toISOString() ?? null,
 						finishedAt: row.finishedAt?.toISOString() ?? null,
 						dnfAt: row.dnfAt?.toISOString() ?? null,
+						progressPercent: row.progressPercent,
 					},
 				],
 	);

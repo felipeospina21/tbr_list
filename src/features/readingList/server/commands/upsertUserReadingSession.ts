@@ -12,6 +12,7 @@ export interface UpsertUserReadingSessionInput {
 	startedReadingAt?: Date | null;
 	finishedAt?: Date | null;
 	dnfAt?: Date | null;
+	progressPercent?: number | null;
 }
 
 export async function upsertUserReadingSession(
@@ -38,6 +39,9 @@ export async function upsertUserReadingSession(
 		}),
 		...(input.dnfAt !== undefined && {
 			dnfAt: input.dnfAt,
+		}),
+		...(input.progressPercent !== undefined && {
+			progressPercent: input.progressPercent,
 		}),
 	};
 
