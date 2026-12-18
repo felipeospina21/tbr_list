@@ -14,6 +14,7 @@ import {
 	getFinishedBuckets,
 	getMonthStreaks,
 	getReadingTime,
+	getStartDates,
 	getYears,
 	joinFinishedBooks,
 	type Period,
@@ -68,7 +69,10 @@ export const StatsSection = () => {
 						{ label: "Did not finish", value: stats.counts.did_not_finish },
 					]}
 				/>
-				<CurrentlyReadingStats books={lists.reading} />
+				<CurrentlyReadingStats
+					books={lists.reading}
+					startDates={getStartDates(activity)}
+				/>
 				<SeriesProgressStats series={buildSeriesProgress(lists)} />
 			</div>
 

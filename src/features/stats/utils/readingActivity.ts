@@ -25,7 +25,7 @@ export type MonthStreaks = { current: number; longest: number };
 type ActivityEntry = {
 	bookId: string;
 	startedReadingAt: string | null;
-	finishedAt: string;
+	finishedAt: string | null;
 };
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -55,7 +55,7 @@ export function joinFinishedBooks(
 
 	return activity.flatMap((entry) => {
 		const book = byId.get(entry.bookId);
-		if (!book) return [];
+		if (!book || !entry.finishedAt) return [];
 
 		return [
 			{
@@ -186,4 +186,27 @@ export function getMonthStreaks(
 	const isAlive = last !== undefined && monthIndex(now) - last <= 1;
 
 	return { current: isAlive ? run : 0, longest };
+}
+
+/** Start dates of the books in progress, by book id. */
+export function getStartDates(
+	activity: readonly ActivityEntry[],
+): Map<string, Date> {
+	const dates = new Map<string, Date>();
+
+	for (const entry of activity) {
+		if (!entry.finishedAt && entry.startedReadingAt) {
+			dates.set(entry.bookId, new Date(entry.startedReadingAt));
+		}
+	}
+
+	return dates;
+}
+
+/** Whole days since a book was started; 0 on the same day. */
+export function getDaysSince(start: Date, now = new Date()) {
+	return Math.max(
+		0,
+		Math.floor((now.getTime() - start.getTime()) / MS_PER_DAY),
+	);
 }

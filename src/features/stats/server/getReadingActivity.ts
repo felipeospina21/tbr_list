@@ -1,14 +1,15 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, or } from "drizzle-orm";
 import { db } from "@/db/drizzle";
 import { userReadingSessions } from "@/db/schema";
 
 export interface ReadingActivityEntry {
 	bookId: string;
 	startedReadingAt: string | null;
-	finishedAt: string;
+	/** Null for books still being read. */
+	finishedAt: string | null;
 }
 
-/** Finished books with the dates they were started and finished. */
+/** Finished and in-progress books with the dates they were started and finished. */
 export async function getReadingActivity(
 	userId: string,
 ): Promise<ReadingActivityEntry[]> {
@@ -22,20 +23,19 @@ export async function getReadingActivity(
 		.where(
 			and(
 				eq(userReadingSessions.userId, userId),
-				eq(userReadingSessions.status, "finished"),
-				isNotNull(userReadingSessions.finishedAt),
+				or(
+					eq(userReadingSessions.status, "reading"),
+					and(
+						eq(userReadingSessions.status, "finished"),
+						isNotNull(userReadingSessions.finishedAt),
+					),
+				),
 			),
 		);
 
-	return rows.flatMap((row) =>
-		row.finishedAt
-			? [
-					{
-						bookId: row.bookId,
-						startedReadingAt: row.startedReadingAt?.toISOString() ?? null,
-						finishedAt: row.finishedAt.toISOString(),
-					},
-				]
-			: [],
-	);
+	return rows.map((row) => ({
+		bookId: row.bookId,
+		startedReadingAt: row.startedReadingAt?.toISOString() ?? null,
+		finishedAt: row.finishedAt?.toISOString() ?? null,
+	}));
 }

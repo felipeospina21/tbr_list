@@ -6,10 +6,12 @@ import {
 	ALL_TIME,
 	type FinishedBook,
 	filterByPeriod,
+	getDaysSince,
 	getFinishedBuckets,
 	getMonthStreaks,
 	getReadingDays,
 	getReadingTime,
+	getStartDates,
 	getYears,
 	joinFinishedBooks,
 } from "./readingActivity";
@@ -158,4 +160,41 @@ test("getMonthStreaks keeps the streak alive the month after the last book", () 
 		current: 0,
 		longest: 0,
 	});
+});
+
+test("joinFinishedBooks ignores books still being read", () => {
+	const result = joinFinishedBooks(
+		[makeBook("a")],
+		[
+			{
+				bookId: "a",
+				startedReadingAt: "2026-03-01T12:00:00Z",
+				finishedAt: null,
+			},
+		],
+	);
+
+	assert.deepEqual(result, []);
+});
+
+test("getStartDates keeps only books still being read", () => {
+	const dates = getStartDates([
+		{ bookId: "a", startedReadingAt: "2026-03-01T12:00:00Z", finishedAt: null },
+		{
+			bookId: "b",
+			startedReadingAt: "2026-03-01T12:00:00Z",
+			finishedAt: "2026-03-05T12:00:00Z",
+		},
+		{ bookId: "c", startedReadingAt: null, finishedAt: null },
+	]);
+
+	assert.deepEqual([...dates.keys()], ["a"]);
+});
+
+test("getDaysSince counts whole days and never goes negative", () => {
+	const start = new Date(2026, 2, 1, 12);
+
+	assert.equal(getDaysSince(start, new Date(2026, 2, 1, 20)), 0);
+	assert.equal(getDaysSince(start, new Date(2026, 2, 13, 12)), 12);
+	assert.equal(getDaysSince(start, new Date(2026, 1, 1)), 0);
 });
