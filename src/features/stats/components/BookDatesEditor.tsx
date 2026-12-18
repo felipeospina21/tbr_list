@@ -5,6 +5,7 @@ import { useUpdateSessionDates } from "../api/useUpdateSessionDates";
 import { fromDateInput, toDateInput } from "../utils/dateInput";
 import { formatDate } from "../utils/formatDate";
 import type { ActivityEntry } from "../utils/readingActivity";
+import { DateSelect } from "./DateSelect";
 
 const END_LABELS = {
 	reading: null,
@@ -16,9 +17,6 @@ const formatIso = (iso: string | null) =>
 	iso ? formatDate(new Date(iso)) : "not set";
 
 const today = () => toDateInput(new Date().toISOString());
-
-const inputClass =
-	"w-full rounded-lg border border-stone bg-surface px-3 py-2 text-sm text-paper [color-scheme:dark]";
 
 interface FormProps {
 	entry: ActivityEntry;
@@ -35,11 +33,14 @@ const DatesForm: FC<FormProps> = ({ entry, onDone }) => {
 
 	const needsEnd = entry.status === "finished" && !ended;
 	const isReversed = Boolean(started && ended && started > ended);
+	const isFuture = started > today() || ended > today();
 	const error = needsEnd
 		? "Add the finish date."
-		: isReversed
-			? "Start must be on or before the end date."
-			: null;
+		: isFuture
+			? "Dates cannot be in the future."
+			: isReversed
+				? "Start must be on or before the end date."
+				: null;
 
 	const save = () =>
 		mutation.mutate(
@@ -53,27 +54,9 @@ const DatesForm: FC<FormProps> = ({ entry, onDone }) => {
 
 	return (
 		<div className="flex flex-col gap-3">
-			<label className="flex flex-col gap-1 text-xs text-paper-dim">
-				Started
-				<input
-					type="date"
-					className={inputClass}
-					value={started}
-					max={today()}
-					onChange={(event) => setStarted(event.target.value)}
-				/>
-			</label>
+			<DateSelect label="Started" value={started} onChange={setStarted} />
 			{endLabel && (
-				<label className="flex flex-col gap-1 text-xs text-paper-dim">
-					{endLabel}
-					<input
-						type="date"
-						className={inputClass}
-						value={ended}
-						max={today()}
-						onChange={(event) => setEnded(event.target.value)}
-					/>
-				</label>
+				<DateSelect label={endLabel} value={ended} onChange={setEnded} />
 			)}
 			{(error || mutation.isError) && (
 				<p role="alert" className="text-xs text-ember">
