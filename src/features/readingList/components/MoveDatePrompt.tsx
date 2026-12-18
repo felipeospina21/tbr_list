@@ -50,7 +50,12 @@ export const MoveDatePrompt: FC<MoveDatePromptProps> = ({
 
 			{isPicking ? (
 				<>
-					<DateCalendar label="Date" value={picked} onChange={setPicked} />
+					<DateCalendar
+						label="Date"
+						value={picked}
+						onChange={setPicked}
+						defaultOpen
+					/>
 					<button
 						type="button"
 						className={`${buttonClass} bg-amber text-night`}
