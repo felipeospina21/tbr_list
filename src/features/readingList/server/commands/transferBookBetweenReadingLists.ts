@@ -1,24 +1,58 @@
 import { eq, sql } from "drizzle-orm";
 
-import { db } from "@/db/drizzle";
+import { type DbClient, db } from "@/db/drizzle";
 import { books, readingListItems, readingLists } from "@/db/schema";
 import { ReadingListType } from "@/features/readingList/types";
+import { AppError } from "@/lib/errors/AppError";
 import { ReadingListNotFoundError } from "@/lib/errors/ReadingListNotFoundError";
 import { buildSessionUpdate } from "./buildSessionUpdate";
 import { countBookReferences } from "./countBookReferences";
 import { upsertUserReadingSession } from "./upsertUserReadingSession";
+import { validateSessionDates } from "./validateSessionDates";
 
 export interface TransferBookBetweenReadingListsInput {
 	userId: string;
 	bookId: string;
 	sourceListType: ReadingListType;
 	targetListType: ReadingListType;
+	/** When the book was started, finished or dropped. Defaults to now. */
+	date?: Date;
 }
 
 export interface TransferBookBetweenReadingListsResult {
 	bookId: string;
 	sourceListType: ReadingListType;
 	targetListType: ReadingListType;
+}
+
+/** A chosen date must not be in the future or before the book's start date. */
+async function assertValidMoveDate(
+	tx: DbClient,
+	input: TransferBookBetweenReadingListsInput,
+	date: Date,
+) {
+	const target = input.targetListType;
+	if (target === "to_be_read") return;
+
+	const session = await tx.query.userReadingSessions.findFirst({
+		where: (sessions, { and, eq }) =>
+			and(eq(sessions.userId, input.userId), eq(sessions.bookId, input.bookId)),
+	});
+
+	const problem =
+		target === "reading"
+			? validateSessionDates({
+					status: target,
+					startedReadingAt: date,
+					endedAt: null,
+				})
+			: validateSessionDates({
+					status: target,
+					startedReadingAt: session?.startedReadingAt ?? null,
+					endedAt: date,
+				});
+
+	if (problem) throw new AppError(problem, 400, "BAD_REQUEST");
 }
 
 export async function transferBookBetweenReadingLists(
@@ -90,7 +124,11 @@ export async function transferBookBetweenReadingLists(
 			});
 		}
 
-		const sessionUpdate = buildSessionUpdate(input.targetListType);
+		if (input.date) {
+			await assertValidMoveDate(tx, input, input.date);
+		}
+
+		const sessionUpdate = buildSessionUpdate(input.targetListType, input.date);
 
 		await upsertUserReadingSession(
 			{

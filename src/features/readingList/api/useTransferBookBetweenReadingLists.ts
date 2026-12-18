@@ -13,6 +13,8 @@ import {
 interface TransferBookInput {
 	book: ReadingListBook;
 	targetListType: ReadingListType;
+	/** ISO date the book was started, finished or dropped. Defaults to now. */
+	date?: string;
 }
 
 interface TransferBookContext {
@@ -83,13 +85,14 @@ export async function transferReadingListBook(
 	sourceListType: ReadingListType,
 	targetListType: ReadingListType,
 	bookId: string,
+	date?: string,
 ): Promise<TransferReadingListBookResponse> {
 	return apiFetch<TransferReadingListBookResponse>(`/api/reading-list`, {
 		method: "PATCH",
 		headers: {
 			"Content-Type": "application/json",
 		},
-		body: JSON.stringify({ bookId, sourceListType, targetListType }),
+		body: JSON.stringify({ bookId, sourceListType, targetListType, date }),
 	});
 }
 
@@ -105,8 +108,8 @@ export function useTransferBookBetweenReadingLists(
 		TransferBookInput,
 		TransferBookContext
 	>({
-		mutationFn: ({ book, targetListType }) =>
-			transferReadingListBook(sourceListType, targetListType, book.id),
+		mutationFn: ({ book, targetListType, date }) =>
+			transferReadingListBook(sourceListType, targetListType, book.id, date),
 		networkMode: "online",
 		onMutate: async ({ book, targetListType }) => {
 			const targetQueryKey = getReadingListQueryKey(targetListType);
