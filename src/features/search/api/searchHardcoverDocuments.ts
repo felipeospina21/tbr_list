@@ -11,10 +11,22 @@ type HardcoverSearchResponse = {
 	};
 };
 
+export type HardcoverSearchOptions = {
+	/** Comma separated attributes to search, e.g. "genres,moods". */
+	fields?: string;
+	/** Comma separated weights, one for each field. */
+	weights?: string;
+	/** Comma separated typo tolerance, one for each field. Needed with `fields`. */
+	typos?: string;
+	/** e.g. "_text_match:desc,users_count:desc". */
+	sort?: string;
+};
+
 // One request, no per-hit edition lookups: Hardcover rate-limits bursts hard.
 export async function searchHardcoverDocuments(
 	query: string,
 	perPage = 5,
+	options: HardcoverSearchOptions = {},
 ): Promise<HardcoverBookDocument[]> {
 	const response = await apiFetch<HardcoverSearchResponse>(
 		"https://api.hardcover.app/v1/graphql",
@@ -27,13 +39,13 @@ export async function searchHardcoverDocuments(
 			},
 			body: JSON.stringify({
 				query: `
-				query SearchBooks($query: String!, $perPage: Int!) {
-					search(query: $query, query_type: "Book", per_page: $perPage, page: 1) {
+				query SearchBooks($query: String!, $perPage: Int!, $fields: String, $weights: String, $typos: String, $sort: String) {
+					search(query: $query, query_type: "Book", per_page: $perPage, page: 1, fields: $fields, weights: $weights, typos: $typos, sort: $sort) {
 						results
 					}
 				}
 			`,
-				variables: { query, perPage },
+				variables: { query, perPage, ...options },
 			}),
 		},
 	);

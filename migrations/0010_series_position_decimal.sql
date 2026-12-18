@@ -1,0 +1,1 @@
+ALTER TABLE "books" ALTER COLUMN "series_position" SET DATA TYPE real;

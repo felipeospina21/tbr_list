@@ -78,6 +78,20 @@ export const userReadingSessions = pgTable(
 	],
 );
 
+/* DISMISSED SUGGESTIONS */
+export const dismissedSuggestions = pgTable(
+	"dismissed_suggestions",
+	{
+		userId: text()
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		/** Hardcover book id of the suggestion the user is not interested in. */
+		hardcoverBookId: text().notNull(),
+		createdAt: timestamps.createdAt,
+	},
+	(table) => [primaryKey({ columns: [table.userId, table.hardcoverBookId] })],
+);
+
 /* BOOKS */
 export const books = pgTable(
 	"books",
@@ -99,7 +113,7 @@ export const books = pgTable(
 		isbn10: text(),
 		isbn13: text(),
 		seriesName: text(),
-		seriesPosition: integer(),
+		seriesPosition: real(),
 		seriesCount: integer(),
 		hardcoverSeriesId: integer(),
 		rating: real(),

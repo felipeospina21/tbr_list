@@ -25,11 +25,11 @@ export const CompactBookMetadata: FC<CompactBookMetadataProps> = ({
 				</p>
 				<div className="flex items-center gap-2 mt-0.5 font-nunito text-xs text-paper-dim">
 					<p className="min-w-0 truncate">{book.author}</p>
-					{book.pages && (
+					{book.pages ? (
 						<span className="flex shrink-0 items-center gap-1 text-[10.5px] font-semibold">
 							<BookOpen size={11} /> {book.pages}
 						</span>
-					)}
+					) : null}
 				</div>
 			</div>
 			<button
