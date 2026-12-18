@@ -4,6 +4,7 @@ import { db } from "@/db/drizzle";
 import { books, readingListItems, readingLists } from "@/db/schema";
 import { ReadingListType } from "@/features/readingList/types";
 import { ReadingListNotFoundError } from "@/lib/errors/ReadingListNotFoundError";
+import { buildSessionUpdate } from "./buildSessionUpdate";
 import { countBookReferences } from "./countBookReferences";
 import { upsertUserReadingSession } from "./upsertUserReadingSession";
 
@@ -18,18 +19,6 @@ export interface TransferBookBetweenReadingListsResult {
 	bookId: string;
 	sourceListType: ReadingListType;
 	targetListType: ReadingListType;
-}
-
-function buildSessionUpdate(targetListType: ReadingListType) {
-	const now = new Date();
-
-	return {
-		status: targetListType,
-		addedToTbrAt: targetListType === "to_be_read" ? now : null,
-		startedReadingAt: targetListType === "reading" ? now : null,
-		finishedAt: targetListType === "finished" ? now : null,
-		dnfAt: targetListType === "did_not_finish" ? now : null,
-	};
 }
 
 export async function transferBookBetweenReadingLists(
