@@ -11,6 +11,7 @@ import { splitAuthors } from "./normalizeKey";
 function toSource(row: LibraryRow, weight: number): TasteSource {
 	return {
 		title: row.title,
+		finished: row.list === "finished",
 		genres: row.genres,
 		moods: row.moods,
 		authors: splitAuthors(row.author),

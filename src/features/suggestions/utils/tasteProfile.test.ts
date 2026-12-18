@@ -77,6 +77,7 @@ test("weights the main genre above the others and names the best book", () => {
 	const profile = buildTasteProfile([
 		{
 			title: "A",
+			finished: true,
 			genres: ["Fantasy", "Adventure"],
 			moods: ["Dark", "dark"],
 			authors: ["jane doe"],
@@ -84,6 +85,7 @@ test("weights the main genre above the others and names the best book", () => {
 		},
 		{
 			title: "B",
+			finished: true,
 			genres: ["Fantasy"],
 			moods: ["cozy"],
 			authors: ["jane doe"],

@@ -6,14 +6,17 @@ import {
 	MIN_RATINGS_COUNT,
 	MOOD_SCORE,
 	QUALITY_SCORE,
+	SLOT_PATTERN,
 	SUGGESTION_COUNT,
 } from "../constants";
 import type {
 	Candidate,
 	Signal,
 	Suggestion,
+	SuggestionKind,
 	TasteProfile,
 } from "../types/suggestions.types";
+import { arrangeSuggestions } from "./arrangeSuggestions";
 import { normalizeKey } from "./normalizeKey";
 
 /**
@@ -40,10 +43,14 @@ function maxWeight(signals: ReadonlyMap<string, Signal>) {
 
 type Match = { score: number; tags: string[]; because: string };
 
-/** Share of the heaviest signal that the candidate's tags reach, 0 to 1. */
+/**
+ * Share of the heaviest signal that the candidate's tags reach, 0 to 1. The
+ * `depth` best matches are averaged; a book has one author, so authors use 1.
+ */
 function matchTags(
 	tags: readonly string[],
 	signals: ReadonlyMap<string, Signal>,
+	depth = 2,
 ): Match {
 	const max = maxWeight(signals);
 	const matched = tags
@@ -57,17 +64,17 @@ function matchTags(
 		return { score: 0, tags: [], because: "" };
 	}
 
-	// The two best matches count, so a few shared tags are enough.
+	// The best matches count, so a few shared tags are enough.
 	const best = matched
 		.map((entry) => entry.signal.weight / max)
 		.sort((a, b) => b - a)
-		.slice(0, 2);
+		.slice(0, depth);
 	const top = matched.reduce((a, b) =>
 		b.signal.weight > a.signal.weight ? b : a,
 	);
 
 	return {
-		score: best.reduce((sum, value) => sum + value, 0) / 2,
+		score: best.reduce((sum, value) => sum + value, 0) / depth,
 		tags: matched.map((entry) => entry.tag),
 		because: top.signal.because,
 	};
@@ -104,17 +111,15 @@ function closestSource(
 }
 
 function describe(
+	kind: SuggestionKind,
 	candidate: Candidate,
 	profile: TasteProfile,
 	parts: { author: Match; mood: Match; genre: Match },
-	scores: { author: number; mood: number; genre: number },
+	scores: { mood: number; genre: number },
 ) {
-	const strongest = (
-		Object.entries(scores) as [keyof typeof scores, number][]
-	).sort((a, b) => b[1] - a[1])[0]?.[0];
+	const strongest = scores.mood >= scores.genre ? "mood" : "genre";
 
-	// A shared author is the easiest reason to understand.
-	if (parts.author.score > 0) {
+	if (kind === "author") {
 		return `Same author as ${parts.author.because}`;
 	}
 	if (strongest === "mood") {
@@ -123,10 +128,35 @@ function describe(
 	return `${(parts.genre.tags[0] ?? candidate.genres[0] ?? "").toLowerCase()} like ${closestSource(candidate, profile, parts.genre.because)}`;
 }
 
+type Evaluated = {
+	candidate: Candidate;
+	author: Match;
+	mood: Match;
+	genre: Match;
+	quality: number;
+};
+
+/** Authors of the recent finished books: "new to you" avoids them. */
+function recentAuthors(profile: TasteProfile) {
+	return new Set(
+		profile.sources
+			.filter((source) => source.finished)
+			.flatMap((source) => source.authors),
+	);
+}
+
 /**
- * Scores the candidates against the taste profile and returns the best ones.
- * Books already in a list, compilations, thinly rated books and later
- * volumes of series the reader has not started are dropped.
+ * Picks suggestions of two kinds from the candidates that fit the reader:
+ *
+ * - "author": more from an author the reader likes, the favourite authors
+ *   first. Author counts here, along with mood, genre and rating.
+ * - "discovery": books by authors the reader has not finished recently,
+ *   ranked by mood, genre and rating only.
+ *
+ * Books already in a list, compilations, thinly rated books, later volumes of
+ * series the reader has not started and series the reader is in are dropped.
+ * One suggestion per author and per series. The result follows the slot
+ * pattern (see `SLOT_PATTERN`).
  */
 export function rankSuggestions(
 	candidates: readonly Candidate[],
@@ -135,10 +165,9 @@ export function rankSuggestions(
 	limit = SUGGESTION_COUNT,
 ): Suggestion[] {
 	const seen = new Set<string>();
-	const ranked: { suggestion: Suggestion; score: number }[] = [];
+	const eligible: Evaluated[] = [];
 
 	for (const candidate of candidates) {
-		const author = candidate.authors.join(", ");
 		const key = normalizeKey(candidate.title);
 
 		const seriesKey = candidate.seriesName
@@ -164,66 +193,110 @@ export function rankSuggestions(
 		}
 		seen.add(key);
 
-		const authorMatch = matchTags(
-			candidate.authors.map(normalizeKey),
-			profile.authors,
-		);
-		const moodMatch = matchTags(candidate.moods, profile.moods);
-		const genreMatch = matchTags(candidate.genres, profile.genres);
+		eligible.push({
+			candidate,
+			author: matchTags(
+				candidate.authors.map(normalizeKey),
+				profile.authors,
+				1,
+			),
+			mood: matchTags(candidate.moods, profile.moods),
+			genre: matchTags(candidate.genres, profile.genres),
+			quality: qualityOf(candidate),
+		});
+	}
 
-		const scores = {
-			author: authorMatch.score * AUTHOR_SCORE,
-			mood: moodMatch.score * MOOD_SCORE,
-			genre: genreMatch.score * GENRE_SCORE,
-		};
-		const taste = scores.author + scores.mood + scores.genre;
+	const taste = (item: Evaluated) =>
+		item.mood.score * MOOD_SCORE + item.genre.score * GENRE_SCORE;
 
-		// Quality only ranks books that fit; it never makes one fit.
-		if (taste === 0) continue;
+	const recent = recentAuthors(profile);
+	const isRecentAuthor = (item: Evaluated) =>
+		item.candidate.authors.some((name) => recent.has(normalizeKey(name)));
 
-		ranked.push({
-			score: taste + qualityOf(candidate) * QUALITY_SCORE,
-			suggestion: {
+	// Quality only ranks books that fit; it never makes one fit.
+	const authorPool = eligible
+		.filter((item) => item.author.score > 0)
+		.map((item) => ({
+			item,
+			score:
+				item.author.score * AUTHOR_SCORE +
+				taste(item) +
+				item.quality * QUALITY_SCORE,
+		}));
+	const discoveryPool = eligible
+		.filter((item) => !isRecentAuthor(item) && taste(item) > 0)
+		.map((item) => ({
+			item,
+			score: taste(item) + item.quality * QUALITY_SCORE,
+		}));
+
+	const authorSlots = Math.round(
+		(limit * SLOT_PATTERN.filter((kind) => kind === "author").length) /
+			SLOT_PATTERN.length,
+	);
+
+	const authorsUsed = new Map<string, number>();
+	const seriesUsed = new Map<string, number>();
+	const idsUsed = new Set<string>();
+	const picked: Suggestion[] = [];
+
+	const take = (
+		kind: SuggestionKind,
+		pool: { item: Evaluated; score: number }[],
+		count: number,
+	) => {
+		let taken = 0;
+
+		for (const { item } of [...pool].sort((a, b) => b.score - a.score)) {
+			if (taken >= count) break;
+
+			const { candidate } = item;
+			const authorKey = normalizeKey(candidate.authors.join(", "));
+			const seriesKey = candidate.seriesName
+				? normalizeKey(candidate.seriesName)
+				: null;
+
+			if (
+				idsUsed.has(candidate.id) ||
+				(authorsUsed.get(authorKey) ?? 0) >= MAX_PER_AUTHOR ||
+				(seriesKey && (seriesUsed.get(seriesKey) ?? 0) >= MAX_PER_SERIES)
+			) {
+				continue;
+			}
+
+			idsUsed.add(candidate.id);
+			authorsUsed.set(authorKey, (authorsUsed.get(authorKey) ?? 0) + 1);
+			if (seriesKey)
+				seriesUsed.set(seriesKey, (seriesUsed.get(seriesKey) ?? 0) + 1);
+			taken += 1;
+
+			picked.push({
 				id: candidate.id,
+				kind,
 				title: candidate.title,
-				author,
+				author: candidate.authors.join(", "),
 				cover: candidate.cover,
 				pages: candidate.pages,
 				releaseYear: candidate.releaseYear,
 				seriesName: candidate.seriesName,
 				reason: describe(
+					kind,
 					candidate,
 					profile,
-					{ author: authorMatch, mood: moodMatch, genre: genreMatch },
-					scores,
+					{ author: item.author, mood: item.mood, genre: item.genre },
+					{
+						mood: item.mood.score * MOOD_SCORE,
+						genre: item.genre.score * GENRE_SCORE,
+					},
 				),
-			},
-		});
-	}
-
-	return limitRepeats(
-		ranked.sort((a, b) => b.score - a.score).map((entry) => entry.suggestion),
-	).slice(0, limit);
-}
-
-/** Keeps the order but drops books past the per-author and per-series caps. */
-function limitRepeats(suggestions: readonly Suggestion[]) {
-	const authors = new Map<string, number>();
-	const series = new Map<string, number>();
-
-	return suggestions.filter((suggestion) => {
-		const authorKey = normalizeKey(suggestion.author);
-		const seriesKey = suggestion.seriesName
-			? normalizeKey(suggestion.seriesName)
-			: null;
-
-		if ((authors.get(authorKey) ?? 0) >= MAX_PER_AUTHOR) return false;
-		if (seriesKey && (series.get(seriesKey) ?? 0) >= MAX_PER_SERIES) {
-			return false;
+			});
 		}
+	};
 
-		authors.set(authorKey, (authors.get(authorKey) ?? 0) + 1);
-		if (seriesKey) series.set(seriesKey, (series.get(seriesKey) ?? 0) + 1);
-		return true;
-	});
+	take("author", authorPool, authorSlots);
+	// Discoveries also fill author slots nobody could take, and the other way.
+	take("discovery", discoveryPool, limit - picked.length);
+	take("author", authorPool, limit - picked.length);
+
+	return arrangeSuggestions(picked, limit);
 }
