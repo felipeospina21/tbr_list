@@ -104,6 +104,9 @@ export async function PATCH(request: Request) {
 				bookId: transferPayload.data.bookId,
 				sourceListType: transferPayload.data.sourceListType,
 				targetListType: transferPayload.data.targetListType,
+				date: transferPayload.data.date
+					? new Date(transferPayload.data.date)
+					: undefined,
 			});
 
 			return ApiResponseHelper.success(result, 200);

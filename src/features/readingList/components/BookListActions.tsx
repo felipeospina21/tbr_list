@@ -27,6 +27,7 @@ import { useTransferBookBetweenReadingLists } from "@/features/readingList/api/u
 import { ReadingListBook } from "@/features/readingList/server/queries/getReadingListWithBooks";
 import { ReadingListType } from "@/features/readingList/types";
 import { Spinner } from "@/components/ui/Spinner";
+import { type DatedTarget, isDatedTarget, MoveDatePrompt } from "./MoveDatePrompt";
 
 interface BookListActionsProps {
 	optionsBook: ReadingListBook | null;
@@ -53,9 +54,14 @@ export const BookListActions: FC<BookListActionsProps> = ({
 	const removeBookMutation = useRemoveBookFromReadingList(currentList);
 	const transferBookMutation = useTransferBookBetweenReadingLists(currentList);
 	const [isMoveMenuOpen, setIsMoveMenuOpen] = useState(false);
+	// The target waiting for a date, shown instead of the target list.
+	const [datedTarget, setDatedTarget] = useState<DatedTarget | null>(null);
 
 	useEffect(() => {
-		if (optionsBook?.id) setIsMoveMenuOpen(false);
+		if (optionsBook?.id) {
+			setIsMoveMenuOpen(false);
+			setDatedTarget(null);
+		}
 	}, [optionsBook?.id]);
 
 	const availableTargets = TRANSFER_TARGETS.filter(
@@ -70,12 +76,16 @@ export const BookListActions: FC<BookListActionsProps> = ({
 		} catch {}
 	};
 
-	const handleTransferBook = async (targetListType: ReadingListType) => {
+	const handleTransferBook = async (
+		targetListType: ReadingListType,
+		date?: string,
+	) => {
 		if (!optionsBook || transferBookMutation.isPending) return;
 		try {
 			await transferBookMutation.mutateAsync({
 				book: optionsBook,
 				targetListType,
+				date,
 			});
 			setOptionsBook(null);
 		} catch {}
@@ -116,18 +126,33 @@ export const BookListActions: FC<BookListActionsProps> = ({
 									exit={{ height: 0, opacity: 0 }}
 									transition={{ duration: 0.2 }}
 								>
-									{availableTargets.map((target) => (
-										<button
-											key={target.type}
-											className="flex items-center gap-3 w-full py-3 px-3 rounded-xl text-sm font-nunito font-semibold bg-surface-raised text-paper border-[1px_solid_var(--color-stone)] disabled:opacity-60"
-											onClick={() => void handleTransferBook(target.type)}
+									{datedTarget ? (
+										<MoveDatePrompt
+											target={datedTarget}
 											disabled={transferBookMutation.isPending}
-											type="button"
-										>
-											{target.icon}
-											{target.label}
-										</button>
-									))}
+											onConfirm={(date) =>
+												void handleTransferBook(datedTarget, date)
+											}
+											onBack={() => setDatedTarget(null)}
+										/>
+									) : (
+										availableTargets.map((target) => (
+											<button
+												key={target.type}
+												className="flex items-center gap-3 w-full py-3 px-3 rounded-xl text-sm font-nunito font-semibold bg-surface-raised text-paper border-[1px_solid_var(--color-stone)] disabled:opacity-60"
+												onClick={() =>
+													isDatedTarget(target.type)
+														? setDatedTarget(target.type)
+														: void handleTransferBook(target.type)
+												}
+												disabled={transferBookMutation.isPending}
+												type="button"
+											>
+												{target.icon}
+												{target.label}
+											</button>
+										))
+									)}
 								</motion.div>
 							)}
 						</AnimatePresence>

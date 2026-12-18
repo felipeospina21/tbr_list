@@ -53,6 +53,8 @@ export const transferBookSchema = z
 		bookId: z.string(),
 		sourceListType: readingListTypeSchema,
 		targetListType: readingListTypeSchema,
+		/** When the book was started, finished or dropped. Defaults to now. */
+		date: z.iso.datetime().optional(),
 	})
 	.refine(
 		({ sourceListType, targetListType }) => sourceListType !== targetListType,
