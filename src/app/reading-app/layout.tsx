@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth/next";
 import type { FC, ReactNode } from "react";
 
 import { getAuthOptions } from "@/auth";
+import { ClientOnly } from "@/components/layout/ClientOnly";
+import { Loader } from "@/components/layout/Loader";
 import { PageSurface } from "@/components/layout/PageSurface";
 import { NextSeriesBookPrompt } from "@/features/series/components/NextSeriesBookPrompt";
 import { FinishReminder } from "@/features/stats/components/FinishReminder";
@@ -24,9 +26,12 @@ const ReadingListLayout: FC<ReadingListLayoutProps> = async ({ children }) => {
 			shellClassName={styles.shell}
 			surfaceClassName={styles.surface}
 		>
-			<FinishReminder />
-			<NextSeriesBookPrompt />
-			{children}
+			{/* Everything below is built from the client-side query cache. */}
+			<ClientOnly fallback={<Loader />}>
+				<FinishReminder />
+				<NextSeriesBookPrompt />
+				{children}
+			</ClientOnly>
 		</PageSurface>
 	);
 };
