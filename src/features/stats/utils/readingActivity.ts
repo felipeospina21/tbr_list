@@ -28,6 +28,7 @@ export type ActivityEntry = {
 	startedReadingAt: string | null;
 	finishedAt: string | null;
 	dnfAt: string | null;
+	progressPercent: number | null;
 };
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -211,4 +212,19 @@ export function getDaysSince(start: Date, now = new Date()) {
 		0,
 		Math.floor((now.getTime() - start.getTime()) / MS_PER_DAY),
 	);
+}
+
+/** How far into each book in progress, by book id. */
+export function getProgressByBook(
+	activity: readonly ActivityEntry[],
+): Map<string, number> {
+	const progress = new Map<string, number>();
+
+	for (const entry of activity) {
+		if (entry.status === "reading" && entry.progressPercent !== null) {
+			progress.set(entry.bookId, entry.progressPercent);
+		}
+	}
+
+	return progress;
 }

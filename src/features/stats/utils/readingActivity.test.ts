@@ -9,6 +9,7 @@ import {
 	getDaysSince,
 	getFinishedBuckets,
 	getMonthStreaks,
+	getProgressByBook,
 	getReadingDays,
 	getReadingTime,
 	getStartDates,
@@ -62,6 +63,7 @@ test("joinFinishedBooks drops activity for books not in the list", () => {
 				startedReadingAt: null,
 				finishedAt: "2026-03-01T12:00:00Z",
 				dnfAt: null,
+				progressPercent: null,
 			},
 			{
 				bookId: "x",
@@ -69,6 +71,7 @@ test("joinFinishedBooks drops activity for books not in the list", () => {
 				startedReadingAt: null,
 				finishedAt: "2026-03-02T12:00:00Z",
 				dnfAt: null,
+				progressPercent: null,
 			},
 		],
 	);
@@ -176,6 +179,7 @@ test("joinFinishedBooks ignores books still being read", () => {
 				startedReadingAt: "2026-03-01T12:00:00Z",
 				finishedAt: null,
 				dnfAt: null,
+				progressPercent: null,
 			},
 		],
 	);
@@ -191,6 +195,7 @@ test("getStartDates keeps only books still being read", () => {
 			startedReadingAt: "2026-03-01T12:00:00Z",
 			finishedAt: null,
 			dnfAt: null,
+			progressPercent: null,
 		},
 		{
 			bookId: "b",
@@ -198,6 +203,7 @@ test("getStartDates keeps only books still being read", () => {
 			startedReadingAt: "2026-03-01T12:00:00Z",
 			finishedAt: "2026-03-05T12:00:00Z",
 			dnfAt: null,
+			progressPercent: null,
 		},
 		{
 			bookId: "c",
@@ -205,6 +211,7 @@ test("getStartDates keeps only books still being read", () => {
 			startedReadingAt: "2026-03-01T12:00:00Z",
 			finishedAt: null,
 			dnfAt: "2026-03-05T12:00:00Z",
+			progressPercent: 40,
 		},
 		{
 			bookId: "d",
@@ -212,6 +219,7 @@ test("getStartDates keeps only books still being read", () => {
 			startedReadingAt: null,
 			finishedAt: null,
 			dnfAt: null,
+			progressPercent: null,
 		},
 	]);
 
@@ -224,4 +232,35 @@ test("getDaysSince counts whole days and never goes negative", () => {
 	assert.equal(getDaysSince(start, new Date(2026, 2, 1, 20)), 0);
 	assert.equal(getDaysSince(start, new Date(2026, 2, 13, 12)), 12);
 	assert.equal(getDaysSince(start, new Date(2026, 1, 1)), 0);
+});
+
+test("getProgressByBook keeps progress of books being read only", () => {
+	const progress = getProgressByBook([
+		{
+			bookId: "a",
+			status: "reading",
+			startedReadingAt: null,
+			finishedAt: null,
+			dnfAt: null,
+			progressPercent: 62,
+		},
+		{
+			bookId: "b",
+			status: "reading",
+			startedReadingAt: null,
+			finishedAt: null,
+			dnfAt: null,
+			progressPercent: null,
+		},
+		{
+			bookId: "c",
+			status: "finished",
+			startedReadingAt: null,
+			finishedAt: "2026-03-05T12:00:00Z",
+			dnfAt: null,
+			progressPercent: 100,
+		},
+	]);
+
+	assert.deepEqual([...progress], [["a", 62]]);
 });

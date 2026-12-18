@@ -13,6 +13,7 @@ import {
 	filterByPeriod,
 	getFinishedBuckets,
 	getMonthStreaks,
+	getProgressByBook,
 	getReadingTime,
 	getStartDates,
 	getYears,
@@ -72,6 +73,7 @@ export const StatsSection = () => {
 				<CurrentlyReadingStats
 					books={lists.reading}
 					startDates={getStartDates(activity)}
+					progress={getProgressByBook(activity)}
 				/>
 				<SeriesProgressStats series={buildSeriesProgress(lists)} />
 			</div>

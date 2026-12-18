@@ -1,0 +1,1 @@
+ALTER TABLE "user_reading_sessions" ADD COLUMN "progress_percent" real;

@@ -57,6 +57,13 @@
       "when": 1797370340786,
       "tag": "0007_lowercase_book_moods",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797630212323,
+      "tag": "0008_reading_progress",
+      "breakpoints": true
     }
   ]
 }

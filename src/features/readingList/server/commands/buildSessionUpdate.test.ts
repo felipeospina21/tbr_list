@@ -37,3 +37,16 @@ test("moving back to TBR clears every progress date", () => {
 	assert.equal(update.finishedAt, null);
 	assert.equal(update.dnfAt, null);
 });
+
+test("progress is full when finished and restarts with a new start", () => {
+	assert.equal(buildSessionUpdate("finished", now).progressPercent, 100);
+	assert.equal(buildSessionUpdate("reading", now).progressPercent, null);
+	assert.equal(buildSessionUpdate("to_be_read", now).progressPercent, null);
+});
+
+test("dropping a book keeps its progress", () => {
+	assert.equal(
+		"progressPercent" in buildSessionUpdate("did_not_finish", now),
+		false,
+	);
+});
