@@ -17,6 +17,8 @@ export type LibraryRow = {
 /** A book that shapes the taste profile, with how much it counts. */
 export type TasteSource = {
 	title: string;
+	/** Finished by the reader, as opposed to being read or waiting in the TBR. */
+	finished: boolean;
 	genres: readonly string[];
 	moods: readonly string[];
 	authors: readonly string[];
@@ -56,8 +58,11 @@ export type Candidate = {
 	isCompilation: boolean;
 };
 
+export type SuggestionKind = "author" | "discovery";
+
 export type Suggestion = {
 	id: string;
+	kind: SuggestionKind;
 	title: string;
 	author: string;
 	cover: string | null;

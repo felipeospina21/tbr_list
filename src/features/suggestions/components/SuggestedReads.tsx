@@ -6,6 +6,7 @@ import { useAddSuggestedBook } from "../api/useAddSuggestedBook";
 import { useDismissSuggestion } from "../api/useDismissSuggestion";
 import { useFetchSuggestions } from "../api/useFetchSuggestions";
 import { SEARCH_PAGE_SUGGESTIONS } from "../constants";
+import { arrangeSuggestions } from "../utils/arrangeSuggestions";
 
 /** Books like your recent reads, shown on the search page before you search. */
 export const SuggestedReads = () => {
@@ -21,7 +22,10 @@ export const SuggestedReads = () => {
 		);
 	}
 
-	const shown = suggestions.data?.slice(0, SEARCH_PAGE_SUGGESTIONS) ?? [];
+	const shown = arrangeSuggestions(
+		suggestions.data ?? [],
+		SEARCH_PAGE_SUGGESTIONS,
+	);
 
 	if (shown.length === 0) {
 		return (

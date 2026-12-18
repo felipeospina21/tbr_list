@@ -35,8 +35,22 @@ export const MAX_SEARCHES = 5;
 
 /** At most this many suggestions from one author or one series, so the list
  * does not fill up with a single writer's books. */
-export const MAX_PER_AUTHOR = 2;
+export const MAX_PER_AUTHOR = 1;
 export const MAX_PER_SERIES = 1;
+
+/**
+ * Kinds of suggestion, in the order they are shown. "author" is more from an
+ * author the reader likes; "discovery" is a book by an author the reader has
+ * not finished recently, picked by mood and genre. Every 5 suggestions have
+ * 2 of the first kind and 3 of the second. The list repeats for more.
+ */
+export const SLOT_PATTERN = [
+	"author",
+	"discovery",
+	"discovery",
+	"author",
+	"discovery",
+] as const;
 
 /** Pause between Hardcover searches, to stay under its rate limit. */
 export const SEARCH_DELAY_MS = 400;
