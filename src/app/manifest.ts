@@ -9,6 +9,29 @@ export default function manifest(): MetadataRoute.Manifest {
 		display: "standalone",
 		background_color: "#13171c",
 		theme_color: "#13171c",
+		// Shown when long-pressing the installed app icon (Android, desktop).
+		// Android shows up to four.
+		shortcuts: [
+			{
+				name: "Currently reading",
+				short_name: "Reading",
+				url: "/reading-app?type=reading",
+			},
+			{
+				name: "To be read",
+				short_name: "TBR",
+				url: "/reading-app?type=to_be_read",
+			},
+			{
+				name: "Search books",
+				short_name: "Search",
+				url: "/reading-app/search",
+			},
+			{
+				name: "Stats",
+				url: "/reading-app/stats",
+			},
+		],
 		icons: [
 			{
 				src: "/tbr_icon_192x192.png",
