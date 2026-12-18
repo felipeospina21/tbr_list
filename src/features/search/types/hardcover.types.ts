@@ -17,6 +17,8 @@ export type HardcoverBookDocument = {
 	moods?: string[];
 	genres?: string[];
 	tags?: string[];
+	compilation?: boolean;
+	users_count?: number;
 	series_names?: string[];
 	featured_series_position?: number;
 	featured_series?: {
