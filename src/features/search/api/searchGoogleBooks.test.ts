@@ -70,3 +70,12 @@ test("Google Books canonical IDs fit in a Postgres integer", () => {
 		assert.ok(Number.isInteger(bookId) && bookId > 0 && bookId <= 2147483647);
 	}
 });
+
+test("treats a Google page count of 0 as unknown", () => {
+	const book = mapGoogleBooksVolume({
+		id: "google-volume-zero",
+		volumeInfo: { title: "No Pages", pageCount: 0 },
+	});
+
+	assert.equal(book.pages, null);
+});

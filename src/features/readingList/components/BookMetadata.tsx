@@ -86,11 +86,11 @@ const BookMetadataSubheader = ({
 			<p className="col-span-2 font-nunito text-xs mt-0.5 truncate text-paper-dim">
 				{author}
 			</p>
-			{pages && (
+			{pages ? (
 				<span className="flex items-center gap-1 ml-0.5 font-nunito text-[10.5px] font-semibold leading-tight line-clamp-2 text-paper-dim">
 					<BookOpen size={11} /> {pages}
 				</span>
-			)}
+			) : null}
 		</div>
 	);
 };

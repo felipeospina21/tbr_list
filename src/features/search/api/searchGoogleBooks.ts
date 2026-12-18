@@ -98,7 +98,11 @@ export function mapGoogleBooksVolume(volume: GoogleBooksVolume): SearchBook {
 	const author = volumeInfo.authors?.[0]?.trim() || "Unknown author";
 	const description =
 		getStringOrNull(volumeInfo.description) ?? "No description available.";
-	const pages = typeof volumeInfo.pageCount === "number" ? volumeInfo.pageCount : null;
+	// Google reports 0 when it does not know the page count.
+	const pages =
+		typeof volumeInfo.pageCount === "number" && volumeInfo.pageCount > 0
+			? volumeInfo.pageCount
+			: null;
 	const genres = normalizeGenres(volumeInfo.categories);
 	const publishedDate = getStringOrNull(volumeInfo.publishedDate);
 	const publishedYear = parsePublishedYear(publishedDate ?? undefined);
