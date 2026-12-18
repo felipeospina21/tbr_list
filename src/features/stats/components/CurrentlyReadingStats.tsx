@@ -1,19 +1,15 @@
 import type { FC } from "react";
 import { BookImage } from "@/features/readingList/components/BookImage";
 import type { ReadingListBook } from "@/features/readingList/server/queries/getReadingListWithBooks";
+import { formatDate } from "../utils/formatDate";
 import { getDaysSince } from "../utils/readingActivity";
-
-const startFormatter = new Intl.DateTimeFormat("en-US", {
-	month: "short",
-	day: "numeric",
-});
 
 function describeStart(start: Date) {
 	const days = getDaysSince(start);
 	const elapsed =
 		days === 0 ? "today" : `${days} ${days === 1 ? "day" : "days"} ago`;
 
-	return `Started ${startFormatter.format(start)} · ${elapsed}`;
+	return `Started ${formatDate(start, false)} · ${elapsed}`;
 }
 
 interface CurrentlyReadingStatsProps {

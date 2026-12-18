@@ -58,13 +58,17 @@ test("joinFinishedBooks drops activity for books not in the list", () => {
 		[
 			{
 				bookId: "a",
+				status: "finished",
 				startedReadingAt: null,
 				finishedAt: "2026-03-01T12:00:00Z",
+				dnfAt: null,
 			},
 			{
 				bookId: "x",
+				status: "finished",
 				startedReadingAt: null,
 				finishedAt: "2026-03-02T12:00:00Z",
+				dnfAt: null,
 			},
 		],
 	);
@@ -168,8 +172,10 @@ test("joinFinishedBooks ignores books still being read", () => {
 		[
 			{
 				bookId: "a",
+				status: "reading",
 				startedReadingAt: "2026-03-01T12:00:00Z",
 				finishedAt: null,
+				dnfAt: null,
 			},
 		],
 	);
@@ -179,13 +185,34 @@ test("joinFinishedBooks ignores books still being read", () => {
 
 test("getStartDates keeps only books still being read", () => {
 	const dates = getStartDates([
-		{ bookId: "a", startedReadingAt: "2026-03-01T12:00:00Z", finishedAt: null },
+		{
+			bookId: "a",
+			status: "reading",
+			startedReadingAt: "2026-03-01T12:00:00Z",
+			finishedAt: null,
+			dnfAt: null,
+		},
 		{
 			bookId: "b",
+			status: "finished",
 			startedReadingAt: "2026-03-01T12:00:00Z",
 			finishedAt: "2026-03-05T12:00:00Z",
+			dnfAt: null,
 		},
-		{ bookId: "c", startedReadingAt: null, finishedAt: null },
+		{
+			bookId: "c",
+			status: "did_not_finish",
+			startedReadingAt: "2026-03-01T12:00:00Z",
+			finishedAt: null,
+			dnfAt: "2026-03-05T12:00:00Z",
+		},
+		{
+			bookId: "d",
+			status: "reading",
+			startedReadingAt: null,
+			finishedAt: null,
+			dnfAt: null,
+		},
 	]);
 
 	assert.deepEqual([...dates.keys()], ["a"]);

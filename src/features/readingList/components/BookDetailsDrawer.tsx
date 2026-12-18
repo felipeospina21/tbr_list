@@ -22,6 +22,7 @@ import {
 	useFetchSeries,
 } from "@/features/series/api/useFetchSeries";
 import { SeriesBooksView } from "@/features/series/components/SeriesBooksView";
+import { BookDatesEditor } from "@/features/stats/components/BookDatesEditor";
 
 interface BookDetailsDrawerProps {
 	children: ReactNode;
@@ -109,6 +110,8 @@ export const BookDetailsDrawer: FC<BookDetailsDrawerProps> = ({
 							<div className="no-scrollbar overflow-y-auto px-4">
 								{book.description}
 							</div>
+
+							<BookDatesEditor key={book.id} bookId={book.id} />
 
 							<DrawerFooter className="text-center text-amber-bright">
 								{book.seriesId !== null && book.seriesName ? (

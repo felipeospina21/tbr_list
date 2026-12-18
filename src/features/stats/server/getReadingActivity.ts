@@ -1,41 +1,51 @@
-import { and, eq, isNotNull, or } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db/drizzle";
 import { userReadingSessions } from "@/db/schema";
 
 export interface ReadingActivityEntry {
 	bookId: string;
+	status: "reading" | "finished" | "did_not_finish";
 	startedReadingAt: string | null;
-	/** Null for books still being read. */
+	/** Null for books still being read, or finished before dates were recorded. */
 	finishedAt: string | null;
+	dnfAt: string | null;
 }
 
-/** Finished and in-progress books with the dates they were started and finished. */
+/** Books that are started, with the dates they were started and ended. */
 export async function getReadingActivity(
 	userId: string,
 ): Promise<ReadingActivityEntry[]> {
 	const rows = await db
 		.select({
 			bookId: userReadingSessions.bookId,
+			status: userReadingSessions.status,
 			startedReadingAt: userReadingSessions.startedReadingAt,
 			finishedAt: userReadingSessions.finishedAt,
+			dnfAt: userReadingSessions.dnfAt,
 		})
 		.from(userReadingSessions)
 		.where(
 			and(
 				eq(userReadingSessions.userId, userId),
-				or(
-					eq(userReadingSessions.status, "reading"),
-					and(
-						eq(userReadingSessions.status, "finished"),
-						isNotNull(userReadingSessions.finishedAt),
-					),
-				),
+				inArray(userReadingSessions.status, [
+					"reading",
+					"finished",
+					"did_not_finish",
+				]),
 			),
 		);
 
-	return rows.map((row) => ({
-		bookId: row.bookId,
-		startedReadingAt: row.startedReadingAt?.toISOString() ?? null,
-		finishedAt: row.finishedAt?.toISOString() ?? null,
-	}));
+	return rows.flatMap((row) =>
+		row.status === "to_be_read"
+			? []
+			: [
+					{
+						bookId: row.bookId,
+						status: row.status,
+						startedReadingAt: row.startedReadingAt?.toISOString() ?? null,
+						finishedAt: row.finishedAt?.toISOString() ?? null,
+						dnfAt: row.dnfAt?.toISOString() ?? null,
+					},
+				],
+	);
 }
