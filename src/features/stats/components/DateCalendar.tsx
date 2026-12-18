@@ -25,6 +25,8 @@ interface DateCalendarProps {
 	/** `YYYY-MM-DD`, or empty when no date is set. */
 	value: string;
 	onChange: (value: string) => void;
+	/** Show the calendar right away instead of only the date button. */
+	defaultOpen?: boolean;
 }
 
 /**
@@ -36,12 +38,13 @@ export const DateCalendar: FC<DateCalendarProps> = ({
 	label,
 	value,
 	onChange,
+	defaultOpen = false,
 }) => {
 	const now = new Date();
 	const selected = value ? new Date(fromDateInput(value) ?? "") : null;
 	const todayValue = toDateInput(now.toISOString());
 
-	const [isOpen, setIsOpen] = useState(false);
+	const [isOpen, setIsOpen] = useState(defaultOpen);
 	const [view, setView] = useState(() => {
 		const start = selected ?? now;
 		return { year: start.getFullYear(), month: start.getMonth() };
