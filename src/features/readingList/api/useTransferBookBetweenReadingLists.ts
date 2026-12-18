@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { FetchRedingLists } from "@/app/api/reading-list/route";
 import type { ReadingListBook } from "@/features/readingList/server/queries/getReadingListWithBooks";
+import { announceFinishedBook } from "@/features/series/hooks/finishedBookStore";
 import { apiFetch } from "@/lib/api/apiFetch";
 import type { ReadingListType } from "../types";
 import {
@@ -158,7 +159,11 @@ export function useTransferBookBetweenReadingLists(
 				);
 			}
 		},
-		onSuccess: (_snapshot, _input, context) => {
+		onSuccess: (_snapshot, input, context) => {
+			if (input.targetListType === "finished") {
+				announceFinishedBook(input.book);
+			}
+
 			if (!context) {
 				return;
 			}
