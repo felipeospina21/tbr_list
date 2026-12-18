@@ -113,7 +113,7 @@ export const books = pgTable(
 		isbn10: text(),
 		isbn13: text(),
 		seriesName: text(),
-		seriesPosition: integer(),
+		seriesPosition: real(),
 		seriesCount: integer(),
 		hardcoverSeriesId: integer(),
 		rating: real(),
