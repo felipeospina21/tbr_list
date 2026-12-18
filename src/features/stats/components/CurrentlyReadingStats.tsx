@@ -9,7 +9,7 @@ function describeStart(start: Date) {
 	const elapsed =
 		days === 0 ? "today" : `${days} ${days === 1 ? "day" : "days"} ago`;
 
-	return `Started ${formatDate(start)} · ${elapsed}`;
+	return `Started ${formatDate(start, false)} · ${elapsed}`;
 }
 
 interface CurrentlyReadingStatsProps {

@@ -1,6 +1,7 @@
-const pad = (value: number) => String(value).padStart(2, "0");
+import { MONTH_LABELS } from "./readingActivity";
 
-/** dd/mm/yyyy, in local time. */
-export function formatDate(date: Date): string {
-	return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+/** "3 Mar 2026", or "3 Mar" without the year. Day first, in local time. */
+export function formatDate(date: Date, withYear = true): string {
+	const dayAndMonth = `${date.getDate()} ${MONTH_LABELS[date.getMonth()]}`;
+	return withYear ? `${dayAndMonth} ${date.getFullYear()}` : dayAndMonth;
 }

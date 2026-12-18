@@ -3,7 +3,11 @@ import test from "node:test";
 
 import { formatDate } from "./formatDate";
 
-test("formats as dd/mm/yyyy with zero padding", () => {
-	assert.equal(formatDate(new Date(2026, 2, 3, 12)), "03/03/2026");
-	assert.equal(formatDate(new Date(2026, 11, 25, 12)), "25/12/2026");
+test("formats day, month and year", () => {
+	assert.equal(formatDate(new Date(2026, 2, 3, 12)), "3 Mar 2026");
+	assert.equal(formatDate(new Date(2026, 8, 25, 12)), "25 Sep 2026");
+});
+
+test("can leave the year out", () => {
+	assert.equal(formatDate(new Date(2026, 2, 3, 12), false), "3 Mar");
 });
