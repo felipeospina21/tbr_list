@@ -5,7 +5,10 @@ import type { FetchRedingLists } from "@/app/api/reading-list/route";
 import type { ReadingListBook } from "@/features/readingList/server/queries/getReadingListWithBooks";
 import { apiFetch } from "@/lib/api/apiFetch";
 import type { ReadingListType } from "../types";
-import { getReadingListQueryKey } from "./readingListQueryKeys";
+import {
+	getReadingListQueryKey,
+	READING_LIST_QUERY_KEY,
+} from "./readingListQueryKeys";
 
 interface TransferBookInput {
 	book: ReadingListBook;
@@ -159,6 +162,9 @@ export function useTransferBookBetweenReadingLists(
 
 			void queryClient.invalidateQueries({ queryKey: sourceQueryKey });
 			void queryClient.invalidateQueries({ queryKey: context.targetQueryKey });
+			void queryClient.invalidateQueries({
+				queryKey: [...READING_LIST_QUERY_KEY, "activity"],
+			});
 		},
 	});
 }

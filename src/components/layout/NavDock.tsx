@@ -30,13 +30,13 @@ const NAV_ITEMS = [
 	// 	icon: Smile,
 	// 	disabled: true,
 	// },
-	// {
-	// 	id: "stats",
-	// 	label: "Stats",
-	// 	route: `${base}/stats`,
-	// 	icon: BarChart2,
-	// 	disabled: true,
-	// },
+	{
+		id: "stats",
+		label: "Stats",
+		route: `${base}/stats`,
+		icon: BarChart2,
+		disabled: false,
+	},
 ] as const;
 
 export type NavId = (typeof NAV_ITEMS)[number]["id"];
