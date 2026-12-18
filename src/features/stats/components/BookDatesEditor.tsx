@@ -3,6 +3,7 @@ import { type FC, useState } from "react";
 import { useFetchReadingActivity } from "../api/useFetchReadingActivity";
 import { useUpdateSessionDates } from "../api/useUpdateSessionDates";
 import { fromDateInput, toDateInput } from "../utils/dateInput";
+import { formatDate } from "../utils/formatDate";
 import type { ActivityEntry } from "../utils/readingActivity";
 
 const END_LABELS = {
@@ -11,14 +12,8 @@ const END_LABELS = {
 	did_not_finish: "Dropped",
 } as const;
 
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-	month: "short",
-	day: "numeric",
-	year: "numeric",
-});
-
-const formatDate = (iso: string | null) =>
-	iso ? dateFormatter.format(new Date(iso)) : "not set";
+const formatIso = (iso: string | null) =>
+	iso ? formatDate(new Date(iso)) : "not set";
 
 const today = () => toDateInput(new Date().toISOString());
 
@@ -129,8 +124,8 @@ export const BookDatesEditor: FC<BookDatesEditorProps> = ({ bookId }) => {
 			) : (
 				<div className="flex items-center justify-between gap-3">
 					<p className="text-paper-dim">
-						Started {formatDate(entry.startedReadingAt)}
-						{endLabel && ` · ${endLabel} ${formatDate(savedEnd)}`}
+						Started {formatIso(entry.startedReadingAt)}
+						{endLabel && ` · ${endLabel} ${formatIso(savedEnd)}`}
 					</p>
 					<button
 						type="button"
