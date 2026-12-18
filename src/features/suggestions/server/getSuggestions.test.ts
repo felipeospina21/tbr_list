@@ -35,6 +35,7 @@ const document = (
 test("suggests unread matches and skips owned books", async () => {
 	const result = await getSuggestions("u1", {
 		delayMs: 0,
+		getDismissedFn: async () => new Set<string>(),
 		getRowsFn: async () => [finished],
 		searchFn: async () => [document(1, "Dune"), document(2, "Hyperion")],
 	});
@@ -50,6 +51,7 @@ test("keeps going when a search fails", async () => {
 
 	const result = await getSuggestions("u1", {
 		delayMs: 0,
+		getDismissedFn: async () => new Set<string>(),
 		getRowsFn: async () => [finished],
 		searchFn: async () => {
 			calls += 1;
@@ -67,6 +69,7 @@ test("suggests nothing without any taste to go on", async () => {
 
 	const result = await getSuggestions("u1", {
 		delayMs: 0,
+		getDismissedFn: async () => new Set<string>(),
 		getRowsFn: async () => [],
 		searchFn: async () => {
 			searched = true;
@@ -76,4 +79,18 @@ test("suggests nothing without any taste to go on", async () => {
 
 	assert.deepEqual(result, []);
 	assert.equal(searched, false);
+});
+
+test("leaves out suggestions the reader is not interested in", async () => {
+	const result = await getSuggestions("u1", {
+		delayMs: 0,
+		getRowsFn: async () => [finished],
+		getDismissedFn: async () => new Set(["2"]),
+		searchFn: async () => [document(2, "Hyperion"), document(3, "Ilium")],
+	});
+
+	assert.deepEqual(
+		result.map((item) => item.title),
+		["Ilium"],
+	);
 });

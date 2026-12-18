@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { FetchRedingLists } from "@/app/api/reading-list/route";
 import type { ReadingListBook } from "@/features/readingList/server/queries/getReadingListWithBooks";
+import { SUGGESTIONS_QUERY_KEY } from "@/features/suggestions/api/useFetchSuggestions";
 import { announceFinishedBook } from "@/features/series/hooks/finishedBookStore";
 import { apiFetch } from "@/lib/api/apiFetch";
 import type { ReadingListType } from "../types";
@@ -162,6 +163,10 @@ export function useTransferBookBetweenReadingLists(
 		onSuccess: (_snapshot, input, context) => {
 			if (input.targetListType === "finished") {
 				announceFinishedBook(input.book);
+				// A finished book changes what to suggest next.
+				void queryClient.invalidateQueries({
+					queryKey: SUGGESTIONS_QUERY_KEY,
+				});
 			}
 
 			if (!context) {

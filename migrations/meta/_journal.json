@@ -64,6 +64,13 @@
       "when": 1797630212323,
       "tag": "0008_reading_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797632656711,
+      "tag": "0009_dismissed_suggestions",
+      "breakpoints": true
     }
   ]
 }

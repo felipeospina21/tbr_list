@@ -5,6 +5,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { Spinner } from "@/components/ui/Spinner";
 import { useBookSearchData } from "@/features/readingList/api/useBookSearchData";
 import { T } from "@/tokens";
+import { SuggestedReads } from "@/features/suggestions/components/SuggestedReads";
 import { SearchSuggestions } from "./SearchSuggestions";
 
 function debounce<Args extends unknown[]>(
@@ -84,11 +85,17 @@ export const SearchSection = () => {
 					</button>
 				</div>
 			</div>
-			<SearchSuggestions
-				query={debouncedQuery}
-				books={searchBook.data?.results}
-				isPending={searchBook.isFetching}
-			/>
+			{displayQuery.trim() === "" ? (
+				<div className="flex-1 overflow-y-auto">
+					<SuggestedReads />
+				</div>
+			) : (
+				<SearchSuggestions
+					query={debouncedQuery}
+					books={searchBook.data?.results}
+					isPending={searchBook.isFetching}
+				/>
+			)}
 		</div>
 	);
 };

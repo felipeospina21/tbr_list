@@ -40,3 +40,6 @@ export const MAX_PER_SERIES = 1;
 
 /** Pause between Hardcover searches, to stay under its rate limit. */
 export const SEARCH_DELAY_MS = 400;
+
+/** Suggestions shown on the search page. */
+export const SEARCH_PAGE_SUGGESTIONS = 5;

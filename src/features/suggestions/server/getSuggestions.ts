@@ -14,12 +14,14 @@ import {
 	titleKeys,
 } from "../utils/rankSuggestions";
 import { selectTasteSources } from "../utils/selectTasteSources";
+import { getDismissedIds } from "./dismissals";
 import { getLibraryRows } from "./getLibraryRows";
 import { toCandidate } from "./toCandidate";
 
 export type SuggestionDeps = {
 	getRowsFn?: (userId: string) => Promise<LibraryRow[]>;
 	searchFn?: typeof searchHardcoverDocuments;
+	getDismissedFn?: (userId: string) => Promise<ReadonlySet<string>>;
 	/** Pause between searches. */
 	delayMs?: number;
 };
@@ -46,9 +48,13 @@ export async function getSuggestions(
 ): Promise<Suggestion[]> {
 	const getRowsFn = deps.getRowsFn ?? getLibraryRows;
 	const searchFn = deps.searchFn ?? searchHardcoverDocuments;
+	const getDismissedFn = deps.getDismissedFn ?? getDismissedIds;
 	const delayMs = deps.delayMs ?? SEARCH_DELAY_MS;
 
-	const rows = await getRowsFn(userId);
+	const [rows, dismissed] = await Promise.all([
+		getRowsFn(userId),
+		getDismissedFn(userId),
+	]);
 	const profile = buildTasteProfile(selectTasteSources(rows));
 	if (isProfileEmpty(profile)) return [];
 
@@ -69,7 +75,9 @@ export async function getSuggestions(
 			});
 			for (const document of documents) {
 				const candidate = toCandidate(document);
-				if (candidate) candidates.push(candidate);
+				if (candidate && !dismissed.has(candidate.id)) {
+					candidates.push(candidate);
+				}
 			}
 		} catch (error) {
 			console.warn("Suggestion search failed", search.query, error);
