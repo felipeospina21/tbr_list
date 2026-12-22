@@ -2,14 +2,14 @@
 	display: flex;
 	width: 100%;
 	height: 2.75rem;
-	border-radius: 9999px;
-	border: 1px solid #e7e5e4;
-	background: #fff;
+	border-radius: 0.75rem;
+	border: 1px solid var(--stone);
+	background: var(--surface);
 	padding: 0.5rem 1rem;
 	font-size: 0.875rem;
 	line-height: 1.25rem;
-	color: #171412;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+	color: var(--paper);
+	color-scheme: dark;
 	outline: none;
 	transition:
 		border-color 150ms ease,
@@ -17,12 +17,12 @@
 }
 
 .input::placeholder {
-	color: #a8a29e;
+	color: var(--stone-light);
 }
 
 .input:focus {
-	border-color: #a8a29e;
-	box-shadow: 0 0 0 2px #e7e5e4;
+	border-color: rgba(201, 138, 56, 0.6);
+	box-shadow: 0 0 0 2px var(--amber-dim);
 }
 
 .input:disabled {
