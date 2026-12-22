@@ -2,7 +2,7 @@
 import { type FC, type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { cn } from "@/lib/utils";
+import { useFetchLibraryStats } from "@/features/stats/api/useFetchLibraryStats";
 import { useCreateChallenge } from "../api/useCreateChallenge";
 import {
 	CHALLENGE_PERIODS,
@@ -16,13 +16,15 @@ import {
 	TYPE_LABELS,
 	validateRange,
 } from "../utils/challengeProgress";
+import { Chips } from "./Chips";
+import { SeriesPicker } from "./SeriesPicker";
 
 const GOAL_LABELS: Record<ChallengeType, string> = {
 	books: "Books to finish",
 	pages: "Pages to read",
 	genre: "Books to finish",
 	mood: "Books to finish",
-	series: "Series to finish",
+	series: "Books to finish",
 	author: "Books to finish",
 };
 
@@ -32,60 +34,23 @@ const TARGET_LABELS: Partial<Record<ChallengeType, string>> = {
 	author: "Author",
 };
 
-interface ChipsProps<T extends string> {
-	label: string;
-	options: readonly T[];
-	labels: Record<T, string>;
-	value: T | null;
-	onChange: (value: T) => void;
-}
-
-function Chips<T extends string>({
-	label,
-	options,
-	labels,
-	value,
-	onChange,
-}: ChipsProps<T>) {
-	return (
-		<fieldset className="flex flex-col gap-2">
-			<legend className="mb-1 text-xs text-paper-dim">{label}</legend>
-			<div className="flex flex-wrap gap-2">
-				{options.map((option) => (
-					<button
-						key={option}
-						type="button"
-						aria-pressed={value === option}
-						onClick={() => onChange(option)}
-						className={cn(
-							"min-h-9 rounded-full border px-3 py-1.5 text-xs transition-colors active:scale-95",
-							value === option
-								? "border-amber/60 bg-amber-dim font-semibold text-amber-bright"
-								: "border-stone text-paper-dim hover:border-stone-light",
-						)}
-					>
-						{labels[option]}
-					</button>
-				))}
-			</div>
-		</fieldset>
-	);
-}
-
 export const ChallengeForm: FC = () => {
 	const [type, setType] = useState<ChallengeType | null>(null);
 	const [goal, setGoal] = useState("");
 	const [target, setTarget] = useState("");
+	const [bookId, setBookId] = useState<string | null>(null);
 	const [period, setPeriod] = useState<ChallengePeriod>("year");
 	const [startDate, setStartDate] = useState("");
 	const [endDate, setEndDate] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const { mutate, isPending } = useCreateChallenge();
+	const { lists } = useFetchLibraryStats();
 
 	const reset = () => {
 		setType(null);
 		setGoal("");
 		setTarget("");
+		setBookId(null);
 		setPeriod("year");
 		setStartDate("");
 		setEndDate("");
@@ -96,9 +61,14 @@ export const ChallengeForm: FC = () => {
 		event.preventDefault();
 		if (!type) return;
 
+		const isSeries = type === "series";
 		const parsedGoal = Number(goal);
-		if (!Number.isInteger(parsedGoal) || parsedGoal < 1) {
+		if (!isSeries && (!Number.isInteger(parsedGoal) || parsedGoal < 1)) {
 			setError("Enter a goal of 1 or more.");
+			return;
+		}
+		if (isSeries && !target) {
+			setError("Pick a series.");
 			return;
 		}
 		if (needsTarget(type) && !target.trim()) {
@@ -117,7 +87,7 @@ export const ChallengeForm: FC = () => {
 			{
 				type,
 				period,
-				goal: parsedGoal,
+				...(isSeries ? { bookId: bookId ?? undefined } : { goal: parsedGoal }),
 				target: needsTarget(type) ? target.trim() : undefined,
 				...(period === "custom" ? { startDate, endDate } : {}),
 			},
@@ -137,18 +107,30 @@ export const ChallengeForm: FC = () => {
 			/>
 			{type && (
 				<>
-					<Input
-						type="number"
-						inputMode="numeric"
-						min={1}
-						max={100000}
-						placeholder={GOAL_LABELS[type]}
-						aria-label={GOAL_LABELS[type]}
-						value={goal}
-						onChange={(event) => setGoal(event.target.value)}
-						required
-					/>
-					{needsTarget(type) && (
+					{type === "series" ? (
+						<SeriesPicker
+							lists={lists}
+							series={target}
+							bookId={bookId}
+							onChange={(nextSeries, nextBookId) => {
+								setTarget(nextSeries);
+								setBookId(nextBookId);
+							}}
+						/>
+					) : (
+						<Input
+							type="number"
+							inputMode="numeric"
+							min={1}
+							max={100000}
+							placeholder={GOAL_LABELS[type]}
+							aria-label={GOAL_LABELS[type]}
+							value={goal}
+							onChange={(event) => setGoal(event.target.value)}
+							required
+						/>
+					)}
+					{needsTarget(type) && type !== "series" && (
 						<Input
 							placeholder={TARGET_LABELS[type]}
 							aria-label={TARGET_LABELS[type]}

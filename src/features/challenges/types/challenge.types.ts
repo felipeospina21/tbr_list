@@ -21,8 +21,11 @@ export interface ChallengeProgress {
 	startDate: string;
 	endDate: string;
 	goal: number;
-	/** Genre, mood or author for the types that need one. */
+	/** Genre, mood, author or series name for the types that need one. */
 	target: string | null;
-	/** Books, pages or series reached, depending on the type. */
+	/** Set for a series challenge that tracks one book ("next book" mode). */
+	bookId: string | null;
+	bookTitle: string | null;
+	/** Books or pages reached, depending on the type. */
 	progress: number;
 }

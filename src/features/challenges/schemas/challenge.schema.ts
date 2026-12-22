@@ -6,8 +6,12 @@ export const createChallengeSchema = z
 	.object({
 		type: z.enum(CHALLENGE_TYPES),
 		period: z.enum(CHALLENGE_PERIODS),
-		goal: z.number().int().min(1).max(100_000),
-		target: z.string().trim().max(80).optional(),
+		/** Derived on the server for series challenges. */
+		goal: z.number().int().min(1).max(100_000).optional(),
+		/** Genre, mood, author or series name. */
+		target: z.string().trim().max(200).optional(),
+		/** Series "next book" mode: the one book to finish. */
+		bookId: z.uuid().optional(),
 		/** `YYYY-MM-DD`, only read for the custom period. */
 		startDate: z.string().optional(),
 		endDate: z.string().optional(),
@@ -17,7 +21,23 @@ export const createChallengeSchema = z
 			ctx.addIssue({
 				code: "custom",
 				path: ["target"],
-				message: "This challenge needs a genre, mood or author.",
+				message: "This challenge needs a genre, mood, author or series.",
+			});
+		}
+
+		if (value.type !== "series" && value.goal === undefined) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["goal"],
+				message: "This challenge needs a goal.",
+			});
+		}
+
+		if (value.type !== "series" && value.bookId) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["bookId"],
+				message: "Only series challenges can track a single book.",
 			});
 		}
 

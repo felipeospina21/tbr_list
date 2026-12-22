@@ -108,10 +108,12 @@ export const readingChallenges = pgTable(
 		/** Inclusive UTC day bounds, `YYYY-MM-DD`. */
 		startDate: date({ mode: "string" }).notNull(),
 		endDate: date({ mode: "string" }).notNull(),
-		/** What to reach, in the unit of the type (books, pages, series). */
+		/** What to reach, in the unit of the type (books or pages). */
 		goal: integer().notNull(),
-		/** Genre, mood or author the type is about, matched case-insensitively. */
+		/** Genre, mood, author or series name, matched case-insensitively. */
 		target: text(),
+		/** Single book to finish, only for the "next book" series mode. */
+		bookId: uuid().references(() => books.id, { onDelete: "cascade" }),
 		createdAt: timestamps.createdAt,
 	},
 	(table) => [index("idx_reading_challenges_user").on(table.userId)],

@@ -13,6 +13,7 @@ export const TYPES_WITH_TARGET: readonly ChallengeType[] = [
 	"genre",
 	"mood",
 	"author",
+	"series",
 ];
 
 export const TYPE_LABELS: Record<ChallengeType, string> = {
@@ -135,7 +136,6 @@ const number = (value: number) => value.toLocaleString("en-US");
 /** Unit of the progress count, e.g. "books" or "pages". */
 export function getUnitLabel(type: ChallengeType, count: number): string {
 	if (type === "pages") return plural(count, "page");
-	if (type === "series") return "series";
 	return plural(count, "book");
 }
 
@@ -143,13 +143,16 @@ export function getChallengeTitle(
 	type: ChallengeType,
 	goal: number,
 	target: string | null,
+	bookTitle: string | null = null,
 ): string {
 	const unit = getUnitLabel(type, goal);
 	const amount = number(goal);
 	const name = target ?? "";
 
 	if (type === "pages") return `Read ${amount} ${unit}`;
-	if (type === "series") return `Finish ${amount} ${unit}`;
+	if (type === "series") {
+		return bookTitle ? `Finish ${bookTitle} (${name})` : `Finish ${name}`;
+	}
 	if (type === "genre") return `Read ${amount} ${name} ${unit}`;
 	if (type === "mood") return `Read ${amount} ${name} ${unit}`;
 	if (type === "author") return `Read ${amount} ${unit} by ${name}`;
@@ -181,63 +184,13 @@ export function formatDateRange(startDate: string, endDate: string): string {
 	return `${formatDay(startDate, !sameYear)} - ${formatDay(endDate, true)}`;
 }
 
-export interface SeriesSessionRow {
-	bookId: string;
-	seriesId: number | null;
-	seriesName: string;
-	seriesCount: number | null;
-	status: string;
-	finishedAt: Date | null;
-}
-
-/**
- * Series whose last book was finished inside `[from, to)`. A series is
- * complete when every book of it is finished: its declared size, or the books
- * we know of when that is larger (same rule as the stats series progress).
- */
-export function countCompletedSeries(
-	rows: readonly SeriesSessionRow[],
-	from: Date,
-	to: Date,
+/** Books left to finish in a series: its size, or the books we know of if larger. */
+export function countRemainingSeriesBooks(
+	total: number,
+	known: number,
+	finished: number,
 ): number {
-	const series = new Map<
-		string,
-		{ total: number; known: Set<string>; finished: Map<string, number> }
-	>();
-
-	for (const row of rows) {
-		const key =
-			row.seriesId !== null
-				? `id:${row.seriesId}`
-				: `name:${row.seriesName.toLowerCase()}`;
-		const entry = series.get(key) ?? {
-			total: 0,
-			known: new Set<string>(),
-			finished: new Map<string, number>(),
-		};
-		entry.known.add(row.bookId);
-		entry.total = Math.max(entry.total, row.seriesCount ?? 0);
-		if (row.status === "finished") {
-			const at = row.finishedAt?.getTime() ?? 0;
-			entry.finished.set(
-				row.bookId,
-				Math.max(at, entry.finished.get(row.bookId) ?? 0),
-			);
-		}
-		series.set(key, entry);
-	}
-
-	let completed = 0;
-	for (const { total, known, finished } of series.values()) {
-		if (finished.size === 0 || finished.size < Math.max(total, known.size)) {
-			continue;
-		}
-		const lastFinish = Math.max(...finished.values());
-		if (lastFinish >= from.getTime() && lastFinish < to.getTime()) {
-			completed += 1;
-		}
-	}
-	return completed;
+	return Math.max(Math.max(total, known) - finished, 0);
 }
 
 /** Dates stored for a new challenge: computed for presets, as given for custom. */

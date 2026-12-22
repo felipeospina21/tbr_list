@@ -9,6 +9,7 @@ import {
 	createChallenge,
 	deleteChallenge,
 	getChallengesWithProgress,
+	InvalidSeriesChallengeError,
 } from "@/features/challenges/server/challenges";
 import type { ChallengeProgress } from "@/features/challenges/types/challenge.types";
 import { resolveRange } from "@/features/challenges/utils/challengeProgress";
@@ -50,20 +51,28 @@ export async function POST(request: Request) {
 			);
 		}
 
-		const { type, period, goal, target } = payload.data;
+		const { type, period, goal, target, bookId } = payload.data;
 		const range = resolveRange(
 			period,
 			payload.data.startDate,
 			payload.data.endDate,
 		);
 
-		await createChallenge(userId, {
-			type,
-			period,
-			goal,
-			target: target || null,
-			...range,
-		});
+		try {
+			await createChallenge(userId, {
+				type,
+				period,
+				goal,
+				bookId,
+				target: target || null,
+				...range,
+			});
+		} catch (error) {
+			if (error instanceof InvalidSeriesChallengeError) {
+				return ApiResponseHelper.error(error.message, "BAD_REQUEST", 400);
+			}
+			throw error;
+		}
 
 		return ApiResponseHelper.success({ type, period, ...range }, 201);
 	} catch (error) {

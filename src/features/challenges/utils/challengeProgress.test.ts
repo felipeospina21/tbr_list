@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-	countCompletedSeries,
+	countRemainingSeriesBooks,
 	formatDateRange,
 	getChallengePercent,
 	getChallengeStatus,
@@ -90,7 +90,11 @@ test("titles and units", () => {
 	assert.equal(getChallengeTitle("books", 20, null), "Read 20 books");
 	assert.equal(getChallengeTitle("books", 1, null), "Read 1 book");
 	assert.equal(getChallengeTitle("pages", 5000, null), "Read 5,000 pages");
-	assert.equal(getChallengeTitle("series", 3, null), "Finish 3 series");
+	assert.equal(getChallengeTitle("series", 5, "Dune"), "Finish Dune");
+	assert.equal(
+		getChallengeTitle("series", 1, "Dune", "Dune Messiah"),
+		"Finish Dune Messiah (Dune)",
+	);
 	assert.equal(
 		getChallengeTitle("author", 5, "Brandon Sanderson"),
 		"Read 5 books by Brandon Sanderson",
@@ -100,7 +104,7 @@ test("titles and units", () => {
 		"Read 4 fantasy books",
 	);
 	assert.equal(getUnitLabel("pages", 1), "page");
-	assert.equal(getUnitLabel("series", 1), "series");
+	assert.equal(getUnitLabel("series", 2), "books");
 });
 
 test("formats date ranges", () => {
@@ -114,45 +118,9 @@ test("formats date ranges", () => {
 	);
 });
 
-test("counts series finished inside the range", () => {
-	const row = (
-		bookId: string,
-		finishedAt: string | null,
-		status = "finished",
-	) => ({
-		bookId,
-		seriesId: 1,
-		seriesName: "Saga",
-		seriesCount: 2,
-		status,
-		finishedAt: finishedAt ? new Date(finishedAt) : null,
-	});
-	const { from, to } = getRangeBounds("2026-01-01", "2026-12-31");
-
-	assert.equal(
-		countCompletedSeries(
-			[row("a", "2026-02-01T00:00:00Z"), row("b", "2026-03-01T00:00:00Z")],
-			from,
-			to,
-		),
-		1,
-	);
-	// Last book finished after the range
-	assert.equal(
-		countCompletedSeries(
-			[row("a", "2026-02-01T00:00:00Z"), row("b", "2027-01-01T00:00:00Z")],
-			from,
-			to,
-		),
-		0,
-	);
-	// One book still unread
-	assert.equal(
-		countCompletedSeries(
-			[row("a", "2026-02-01T00:00:00Z"), row("b", null, "to_be_read")],
-			from,
-			to,
-		),
-		0,
-	);
+test("counts the books left in a series", () => {
+	assert.equal(countRemainingSeriesBooks(7, 3, 2), 5);
+	// More known books than the declared size
+	assert.equal(countRemainingSeriesBooks(2, 4, 1), 3);
+	assert.equal(countRemainingSeriesBooks(3, 3, 3), 0);
 });

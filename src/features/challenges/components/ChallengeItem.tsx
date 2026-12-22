@@ -14,7 +14,16 @@ interface ChallengeItemProps {
 }
 
 export const ChallengeItem: FC<ChallengeItemProps> = ({
-	challenge: { id, type, goal, target, startDate, endDate, progress },
+	challenge: {
+		id,
+		type,
+		goal,
+		target,
+		bookTitle,
+		startDate,
+		endDate,
+		progress,
+	},
 	disabled,
 	onRemove,
 }) => {
@@ -24,7 +33,7 @@ export const ChallengeItem: FC<ChallengeItemProps> = ({
 		<li className="flex flex-col gap-1.5">
 			<div className="flex justify-between gap-3 text-sm">
 				<span className="text-paper">
-					{getChallengeTitle(type, goal, target)}
+					{getChallengeTitle(type, goal, target, bookTitle)}
 				</span>
 				<span className="shrink-0 text-paper-dim">
 					{progress.toLocaleString("en-US")} of {goal.toLocaleString("en-US")}
