@@ -28,6 +28,10 @@ export default function manifest(): MetadataRoute.Manifest {
 				url: "/reading-app/search",
 			},
 			{
+				name: "Challenges",
+				url: "/reading-app/challenges",
+			},
+			{
 				name: "Stats",
 				url: "/reading-app/stats",
 			},

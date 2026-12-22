@@ -15,7 +15,7 @@ interface PageSurfaceProps {
 	withBackdrop?: boolean;
 }
 
-export type NavItems = "library" | "search" | "stats"; // | "mood"
+export type NavItems = "library" | "search" | "challenges" | "stats"; // | "mood"
 
 export const PageSurface: FC<PageSurfaceProps> = ({
 	children,
@@ -44,7 +44,7 @@ export const PageSurface: FC<PageSurfaceProps> = ({
 
 function getActiveNav(path: string): NavItems {
 	const activeNav = path.split("/").pop();
-	const tabs = ["search", "stats"];
+	const tabs = ["search", "challenges", "stats"];
 
 	if (!activeNav || (activeNav && !tabs.includes(activeNav))) {
 		return "library";

@@ -11,6 +11,7 @@ import {
 	getChallengesWithProgress,
 } from "@/features/challenges/server/challenges";
 import type { ChallengeProgress } from "@/features/challenges/types/challenge.types";
+import { resolveRange } from "@/features/challenges/utils/challengeProgress";
 import { ApiResponseHelper } from "@/lib/api/apiResponse";
 import { withRetry } from "@/lib/api/withRetry";
 
@@ -49,9 +50,22 @@ export async function POST(request: Request) {
 			);
 		}
 
-		await createChallenge(userId, payload.data);
+		const { type, period, goal, target } = payload.data;
+		const range = resolveRange(
+			period,
+			payload.data.startDate,
+			payload.data.endDate,
+		);
 
-		return ApiResponseHelper.success({ year: payload.data.year }, 201);
+		await createChallenge(userId, {
+			type,
+			period,
+			goal,
+			target: target || null,
+			...range,
+		});
+
+		return ApiResponseHelper.success({ type, period, ...range }, 201);
 	} catch (error) {
 		return ApiResponseHelper.handle(error);
 	}
