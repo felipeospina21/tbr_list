@@ -1,9 +1,10 @@
-import { CheckCircle, Plus } from "lucide-react";
+import { CheckCircle, Plus, Star } from "lucide-react";
 import Image from "next/image";
 import { FC, useState } from "react";
 import { Spinner } from "@/components/ui/Spinner";
 import { useAddBookToReadingList } from "@/features/readingList/api/useAddBookToReadingList";
 import { useFetchReadingList } from "@/features/readingList/api/useFetchReadingList";
+import { getRatingString } from "@/lib/book";
 import { cn } from "@/lib/utils";
 import { T } from "@/tokens";
 import { SearchBook } from "../types/search.types";
@@ -124,6 +125,20 @@ export const SearchSuggestions: FC<SearchSuggestionsProps> = ({
 										>
 											{book.author} · {book.publishedYear}
 										</p>
+										{book.averageRating && (
+											<span className="flex gap-1 items-center mt-1">
+												<Star size={10} className="fill-amber stroke-amber" />
+												<span
+													className="font-mono text-[11px]"
+													style={{ color: T.stoneLight }}
+												>
+													{getRatingString(
+														book.averageRating,
+														book.ratingsCount,
+													)}
+												</span>
+											</span>
+										)}
 										<span
 											className="inline-block font-nunito text-xs px-2 py-0.5 rounded-full mt-1.5"
 											style={{ backgroundColor: T.stone, color: T.paperDim }}

@@ -1,8 +1,9 @@
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, Search, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { FC } from "react";
 import { Spinner } from "@/components/ui/Spinner";
+import { getRatingString } from "@/lib/book";
 import { cn } from "@/lib/utils";
 import { toSeriesLanguage, useFetchSeries } from "../api/useFetchSeries";
 import { SeriesBook } from "../types/series.types";
@@ -120,6 +121,14 @@ const SeriesBookRow: FC<{ book: SeriesBook; isCurrent: boolean }> = ({
 				<p className="font-nunito text-xs text-stone-light">
 					{isCurrent ? "This book" : details}
 				</p>
+				{book.rating && (
+					<span className="flex gap-1 items-center mt-0.5">
+						<Star size={10} className="fill-amber stroke-amber" />
+						<span className="font-mono text-[11px] text-stone-light">
+							{getRatingString(book.rating, book.ratingCount)}
+						</span>
+					</span>
+				)}
 			</div>
 			{!isCurrent && <Search size={15} className="shrink-0 text-stone-light" />}
 		</>

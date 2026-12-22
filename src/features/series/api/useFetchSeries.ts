@@ -6,7 +6,7 @@ import { Series } from "../types/series.types";
 
 // Bump when the shape or filtering of Series changes: results are cached
 // for a day and persisted, so old lists would otherwise keep showing.
-const SERIES_CACHE_VERSION = 2;
+const SERIES_CACHE_VERSION = 3;
 
 export function getSeriesQueryKey(seriesId: number, language: string | null) {
 	return ["series", SERIES_CACHE_VERSION, seriesId, language] as const;

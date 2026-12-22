@@ -42,6 +42,8 @@ export async function fetchHardcoverSeries(
 								id
 								title
 								release_year
+								rating
+								ratings_count
 								compilation
 								users_count
 								image { url }
