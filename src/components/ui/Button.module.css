@@ -76,6 +76,18 @@
 	color: #171412;
 }
 
+.accent {
+	background: var(--amber);
+	color: var(--night);
+	font-weight: 600;
+	--button-ring-color: rgba(232, 168, 74, 0.6);
+	--button-ring-offset: var(--night);
+}
+
+.accent:hover {
+	background: var(--amber-bright);
+}
+
 .sizeDefault {
 	height: 2.75rem;
 	padding: 0.5rem 1rem;

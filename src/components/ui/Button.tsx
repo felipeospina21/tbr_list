@@ -3,7 +3,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import styles from "./Button.module.css";
 
-type ButtonVariant = "default" | "secondary" | "outline" | "ghost";
+type ButtonVariant = "default" | "secondary" | "outline" | "ghost" | "accent";
 type ButtonSize = "default" | "sm" | "lg" | "icon";
 
 export interface ButtonProps
@@ -17,6 +17,7 @@ const variantClasses: Record<ButtonVariant, string> = {
 	secondary: styles.secondary,
 	outline: styles.outline,
 	ghost: styles.ghost,
+	accent: styles.accent,
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

@@ -171,7 +171,7 @@ export const ChallengeForm: FC = () => {
 							{error}
 						</p>
 					)}
-					<Button type="submit" size="sm" disabled={isPending}>
+					<Button type="submit" variant="accent" disabled={isPending}>
 						Start challenge
 					</Button>
 				</>

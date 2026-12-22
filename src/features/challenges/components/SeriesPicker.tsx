@@ -1,5 +1,6 @@
 "use client";
 import { type FC, useMemo, useState } from "react";
+import { Select } from "@/components/ui/Select";
 import type { BooksByList } from "@/features/stats/utils/libraryStats";
 import { buildSeriesProgress } from "@/features/stats/utils/seriesProgress";
 import { Chips } from "./Chips";
@@ -53,9 +54,6 @@ export const SeriesPicker: FC<SeriesPickerProps> = ({
 	const selected = started.find((entry) => entry.name === series);
 	const unfinished =
 		selected?.books.filter((book) => book.type !== "finished") ?? [];
-	const names = Object.fromEntries(
-		started.map((entry) => [entry.key, entry.name]),
-	);
 	const bookLabels = Object.fromEntries(
 		unfinished.map((book) => [
 			book.id,
@@ -77,13 +75,23 @@ export const SeriesPicker: FC<SeriesPickerProps> = ({
 
 	return (
 		<>
-			<Chips
-				label="Series you have started"
-				options={started.map((entry) => entry.key)}
-				labels={names}
-				value={selected?.key ?? null}
-				onChange={pickSeries}
-			/>
+			<label className="flex flex-col gap-2">
+				<span className="text-xs text-paper-dim">Series you have started</span>
+				<Select
+					value={selected?.key ?? ""}
+					onChange={(event) => pickSeries(event.target.value)}
+					required
+				>
+					<option value="" disabled>
+						Pick a series
+					</option>
+					{started.map((entry) => (
+						<option key={entry.key} value={entry.key}>
+							{entry.name} ({entry.finished} of {entry.total})
+						</option>
+					))}
+				</Select>
+			</label>
 			{selected && (
 				<>
 					<Chips
