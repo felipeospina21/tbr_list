@@ -1,4 +1,5 @@
 import {
+	date,
 	index,
 	integer,
 	jsonb,
@@ -100,11 +101,19 @@ export const readingChallenges = pgTable(
 		userId: text()
 			.notNull()
 			.references(() => users.id, { onDelete: "cascade" }),
-		year: integer().notNull(),
-		/** Number of books to finish within the year. */
+		/** books | pages | genre | mood | series | author. */
+		type: text().notNull(),
+		/** week | month | year | custom. Presets are resolved to dates on creation. */
+		period: text().notNull(),
+		/** Inclusive UTC day bounds, `YYYY-MM-DD`. */
+		startDate: date({ mode: "string" }).notNull(),
+		endDate: date({ mode: "string" }).notNull(),
+		/** What to reach, in the unit of the type (books or pages). */
 		goal: integer().notNull(),
-		/** When set, only finished books tagged with this genre count. */
-		genre: text(),
+		/** Genre, mood, author or series name, matched case-insensitively. */
+		target: text(),
+		/** Single book to finish, only for the "next book" series mode. */
+		bookId: uuid().references(() => books.id, { onDelete: "cascade" }),
 		createdAt: timestamps.createdAt,
 	},
 	(table) => [index("idx_reading_challenges_user").on(table.userId)],

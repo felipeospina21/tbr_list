@@ -8,7 +8,7 @@ import type { AddSeriesBookPayload } from "../schemas/addSeriesBook.schema";
 export function useAddSeriesBook() {
 	const queryClient = useQueryClient();
 
-	return useMutation<unknown, Error, AddSeriesBookPayload>({
+	return useMutation<string, Error, AddSeriesBookPayload>({
 		mutationFn: (payload) =>
 			apiFetch("/api/series-book", {
 				method: "POST",

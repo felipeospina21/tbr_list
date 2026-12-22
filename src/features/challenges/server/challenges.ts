@@ -1,64 +1,250 @@
-import { and, eq, gte, lt, sql } from "drizzle-orm";
+import { and, eq, exists, gte, lt, sql } from "drizzle-orm";
 import { db } from "@/db/drizzle";
 import {
 	bookGenres,
+	bookMoods,
+	books,
 	readingChallenges,
+	readingListItems,
+	readingLists,
 	userReadingSessions,
 } from "@/db/schema";
-import type { ChallengeProgress } from "../types/challenge.types";
+import type {
+	ChallengePeriod,
+	ChallengeProgress,
+	ChallengeType,
+} from "../types/challenge.types";
+import {
+	countRemainingSeriesBooks,
+	getRangeBounds,
+} from "../utils/challengeProgress";
 
-async function countFinished(
+interface ChallengeRow {
+	type: string;
+	startDate: string;
+	endDate: string;
+	target: string | null;
+	bookId: string | null;
+}
+
+async function countSeries(
 	userId: string,
-	year: number,
-	genre: string | null,
-): Promise<number> {
-	const inYear = and(
-		eq(userReadingSessions.userId, userId),
-		eq(userReadingSessions.status, "finished"),
-		gte(userReadingSessions.finishedAt, new Date(Date.UTC(year, 0, 1))),
-		lt(userReadingSessions.finishedAt, new Date(Date.UTC(year + 1, 0, 1))),
+	{ target, bookId }: Pick<ChallengeRow, "target" | "bookId">,
+	from: Date,
+	to: Date,
+) {
+	// Whole series: the period is a deadline, so books finished earlier count.
+	const rows = await db
+		.selectDistinct({ bookId: userReadingSessions.bookId })
+		.from(userReadingSessions)
+		.innerJoin(books, eq(books.id, userReadingSessions.bookId))
+		.where(
+			and(
+				eq(userReadingSessions.userId, userId),
+				eq(userReadingSessions.status, "finished"),
+				bookId ? gte(userReadingSessions.finishedAt, from) : undefined,
+				lt(userReadingSessions.finishedAt, to),
+				bookId
+					? eq(userReadingSessions.bookId, bookId)
+					: sql`lower(${books.seriesName}) = ${(target ?? "").toLowerCase()}`,
+			),
+		);
+
+	return rows.length;
+}
+
+/** Size of a series and how many of its books are finished, from the user's lists. */
+async function getSeriesTotals(userId: string, series: string) {
+	const rows = await db
+		.select({
+			id: books.id,
+			seriesCount: books.seriesCount,
+			listType: readingLists.type,
+		})
+		.from(readingListItems)
+		.innerJoin(readingLists, eq(readingListItems.listId, readingLists.id))
+		.innerJoin(books, eq(readingListItems.bookId, books.id))
+		.where(
+			and(
+				eq(readingLists.userId, userId),
+				sql`lower(${books.seriesName}) = ${series.toLowerCase()}`,
+			),
+		);
+
+	const known = new Set(rows.map((row) => row.id));
+	const finished = new Set(
+		rows.filter((row) => row.listType === "finished").map((row) => row.id),
 	);
-	const count =
-		sql<number>`count(distinct ${userReadingSessions.bookId})`.mapWith(Number);
+	const total = Math.max(0, ...rows.map((row) => row.seriesCount ?? 0));
+	return {
+		total: Math.max(total, known.size),
+		known: known.size,
+		finished: finished.size,
+		declared: total,
+	};
+}
 
-	const query = db.select({ count }).from(userReadingSessions);
-	const [row] = genre
-		? await query
-				.innerJoin(
-					bookGenres,
-					eq(bookGenres.bookId, userReadingSessions.bookId),
+/** Books left to finish in a series. */
+async function countUnfinishedSeriesBooks(userId: string, series: string) {
+	const { declared, known, finished } = await getSeriesTotals(userId, series);
+	return countRemainingSeriesBooks(declared, known, finished);
+}
+
+async function computeProgress(
+	userId: string,
+	challenge: ChallengeRow & { goal: number },
+): Promise<{ progress: number; goal: number }> {
+	const { type, startDate, endDate, target, goal } = challenge;
+	const { from, to } = getRangeBounds(startDate, endDate);
+
+	if (type === "series") {
+		const progress = await countSeries(userId, challenge, from, to);
+		if (challenge.bookId) return { progress, goal };
+		// Whole series: the goal is the series size, so it reads "3 of 4".
+		const { total } = await getSeriesTotals(userId, target ?? "");
+		return { progress, goal: Math.max(total, progress, 1) };
+	}
+
+	const name = target?.toLowerCase() ?? "";
+	const tagged =
+		type === "genre"
+			? exists(
+					db
+						.select({ one: sql`1` })
+						.from(bookGenres)
+						.where(
+							and(
+								eq(bookGenres.bookId, userReadingSessions.bookId),
+								sql`lower(${bookGenres.genre}) = ${name}`,
+							),
+						),
 				)
-				.where(and(inYear, sql`lower(${bookGenres.genre}) = ${genre}`))
-		: await query.where(inYear);
+			: type === "mood"
+				? exists(
+						db
+							.select({ one: sql`1` })
+							.from(bookMoods)
+							.where(
+								and(
+									eq(bookMoods.bookId, userReadingSessions.bookId),
+									sql`lower(${bookMoods.mood}) = ${name}`,
+								),
+							),
+					)
+				: type === "author"
+					? sql`lower(${books.author}) = ${name}`
+					: undefined;
 
-	return row?.count ?? 0;
+	const rows = await db
+		.select({ bookId: userReadingSessions.bookId, pages: books.pages })
+		.from(userReadingSessions)
+		.innerJoin(books, eq(books.id, userReadingSessions.bookId))
+		.where(
+			and(
+				eq(userReadingSessions.userId, userId),
+				eq(userReadingSessions.status, "finished"),
+				gte(userReadingSessions.finishedAt, from),
+				lt(userReadingSessions.finishedAt, to),
+				tagged,
+			),
+		);
+
+	// A book re-read inside the range still counts once.
+	const byBook = new Map(rows.map((row) => [row.bookId, row.pages ?? 0]));
+	if (type === "pages") {
+		const pages = [...byBook.values()].reduce((sum, p) => sum + p, 0);
+		return { progress: pages, goal };
+	}
+	return { progress: byBook.size, goal };
 }
 
 export async function getChallengesWithProgress(
 	userId: string,
 ): Promise<ChallengeProgress[]> {
 	const challenges = await db
-		.select()
+		.select({
+			challenge: readingChallenges,
+			bookTitle: books.title,
+		})
 		.from(readingChallenges)
+		.leftJoin(books, eq(books.id, readingChallenges.bookId))
 		.where(eq(readingChallenges.userId, userId))
-		.orderBy(sql`${readingChallenges.year} desc`, readingChallenges.createdAt);
+		.orderBy(
+			sql`${readingChallenges.endDate} desc`,
+			readingChallenges.createdAt,
+		);
 
 	return Promise.all(
-		challenges.map(async ({ id, year, goal, genre }) => ({
-			id,
-			year,
-			goal,
-			genre,
-			finished: await countFinished(userId, year, genre),
-		})),
+		challenges.map(async ({ challenge, bookTitle }) => {
+			const { progress, goal } = await computeProgress(userId, challenge);
+			return {
+				id: challenge.id,
+				type: challenge.type as ChallengeType,
+				period: challenge.period as ChallengePeriod,
+				startDate: challenge.startDate,
+				endDate: challenge.endDate,
+				goal,
+				target: challenge.target,
+				bookId: challenge.bookId,
+				bookTitle,
+				progress,
+			};
+		}),
 	);
 }
 
+export class InvalidSeriesChallengeError extends Error {}
+
 export async function createChallenge(
 	userId: string,
-	input: { year: number; goal: number; genre: string | null },
+	input: {
+		type: ChallengeType;
+		period: ChallengePeriod;
+		startDate: string;
+		endDate: string;
+		goal?: number;
+		target: string | null;
+		bookId?: string;
+	},
 ) {
-	await db.insert(readingChallenges).values({ userId, ...input });
+	const { goal, bookId, ...rest } = input;
+
+	if (input.type !== "series") {
+		await db
+			.insert(readingChallenges)
+			.values({ userId, ...rest, goal: goal ?? 1 });
+		return;
+	}
+
+	const series = input.target ?? "";
+	if (bookId) {
+		const [book] = await db
+			.select({ id: books.id })
+			.from(readingListItems)
+			.innerJoin(readingLists, eq(readingListItems.listId, readingLists.id))
+			.innerJoin(books, eq(readingListItems.bookId, books.id))
+			.where(
+				and(
+					eq(readingLists.userId, userId),
+					eq(books.id, bookId),
+					sql`lower(${books.seriesName}) = ${series.toLowerCase()}`,
+				),
+			)
+			.limit(1);
+		if (!book) throw new InvalidSeriesChallengeError("Book not in series.");
+		await db
+			.insert(readingChallenges)
+			.values({ userId, ...rest, bookId, goal: 1 });
+		return;
+	}
+
+	const remaining = await countUnfinishedSeriesBooks(userId, series);
+	if (remaining < 1) {
+		throw new InvalidSeriesChallengeError("Nothing left to finish.");
+	}
+	await db
+		.insert(readingChallenges)
+		.values({ userId, ...rest, goal: remaining });
 }
 
 export async function deleteChallenge(userId: string, id: string) {

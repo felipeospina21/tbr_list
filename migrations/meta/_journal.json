@@ -85,6 +85,20 @@
       "when": 1797968397497,
       "tag": "0011_reading_challenges",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797969877001,
+      "tag": "0012_challenge_types_periods",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797971333315,
+      "tag": "0013_redundant_maginty",
+      "breakpoints": true
     }
   ]
 }
