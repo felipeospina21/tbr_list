@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import type { SeriesProgress } from "../utils/seriesProgress";
+import { TopItemsList } from "./TopItemsList";
 
 interface SeriesProgressStatsProps {
 	series: readonly SeriesProgress[];
@@ -13,9 +14,11 @@ export const SeriesProgressStats: FC<SeriesProgressStatsProps> = ({
 		{series.length === 0 ? (
 			<p className="text-sm text-paper-dim">No series started yet.</p>
 		) : (
-			<ul className="flex flex-col gap-3">
-				{series.map(({ key, name, finished, total }) => (
-					<li key={key} className="flex flex-col gap-1">
+			<TopItemsList
+				items={series}
+				getKey={(item) => item.key}
+				renderItem={({ name, finished, total }) => (
+					<>
 						<div className="flex justify-between gap-3 text-sm">
 							<span className="truncate text-paper">{name}</span>
 							<span className="shrink-0 text-paper-dim">
@@ -28,9 +31,9 @@ export const SeriesProgressStats: FC<SeriesProgressStatsProps> = ({
 								style={{ width: `${(finished / total) * 100}%` }}
 							/>
 						</div>
-					</li>
-				))}
-			</ul>
+					</>
+				)}
+			/>
 		)}
 	</section>
 );
