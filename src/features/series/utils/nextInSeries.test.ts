@@ -13,6 +13,8 @@ const seriesBook = (position: number, isNovella = false): SeriesBook => ({
 	author: "Author",
 	cover: null,
 	releaseYear: null,
+	rating: null,
+	ratingCount: null,
 });
 
 const listed = (

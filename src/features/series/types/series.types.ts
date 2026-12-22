@@ -7,6 +7,8 @@ export type SeriesBook = {
 	author: string;
 	cover: string | null;
 	releaseYear: number | null;
+	rating: number | null;
+	ratingCount: number | null;
 };
 
 export type Series = {

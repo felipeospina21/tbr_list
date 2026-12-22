@@ -1,0 +1,84 @@
+import { unauthorized } from "next/navigation";
+import z from "zod";
+import { getCurrentUserId } from "@/features/auth/server/getCurrentUserId";
+import {
+	createChallengeSchema,
+	deleteChallengeSchema,
+} from "@/features/challenges/schemas/challenge.schema";
+import {
+	createChallenge,
+	deleteChallenge,
+	getChallengesWithProgress,
+} from "@/features/challenges/server/challenges";
+import type { ChallengeProgress } from "@/features/challenges/types/challenge.types";
+import { ApiResponseHelper } from "@/lib/api/apiResponse";
+import { withRetry } from "@/lib/api/withRetry";
+
+export type FetchReadingChallenges = ChallengeProgress[];
+
+export async function GET() {
+	try {
+		const userId = await getCurrentUserId();
+		if (!userId) {
+			return unauthorized();
+		}
+
+		const challenges = await withRetry(() => getChallengesWithProgress(userId));
+
+		return ApiResponseHelper.success<FetchReadingChallenges>(challenges, 200);
+	} catch (error) {
+		return ApiResponseHelper.handle(error);
+	}
+}
+
+export async function POST(request: Request) {
+	try {
+		const userId = await getCurrentUserId();
+		if (!userId) {
+			return unauthorized();
+		}
+
+		const payload = createChallengeSchema.safeParse(await request.json());
+
+		if (!payload.success) {
+			return ApiResponseHelper.error(
+				"Invalid challenge.",
+				"BAD_REQUEST",
+				400,
+				z.treeifyError(payload.error),
+			);
+		}
+
+		await createChallenge(userId, payload.data);
+
+		return ApiResponseHelper.success({ year: payload.data.year }, 201);
+	} catch (error) {
+		return ApiResponseHelper.handle(error);
+	}
+}
+
+export async function DELETE(request: Request) {
+	try {
+		const userId = await getCurrentUserId();
+		if (!userId) {
+			return unauthorized();
+		}
+
+		const payload = deleteChallengeSchema.safeParse(await request.json());
+
+		if (!payload.success) {
+			return ApiResponseHelper.error(
+				"Invalid challenge.",
+				"BAD_REQUEST",
+				400,
+				z.treeifyError(payload.error),
+			);
+		}
+
+		await deleteChallenge(userId, payload.data.id);
+
+		return ApiResponseHelper.success({ id: payload.data.id }, 200);
+	} catch (error) {
+		return ApiResponseHelper.handle(error);
+	}
+}

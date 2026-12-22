@@ -6,6 +6,8 @@ export type HardcoverBookSeriesRow = {
 		id?: number;
 		title?: string | null;
 		release_year?: number | null;
+		rating?: number | string | null;
+		ratings_count?: number | null;
 		compilation?: boolean | null;
 		users_count?: number | null;
 		image?: { url?: string | null } | null;
@@ -16,6 +18,13 @@ export type HardcoverBookSeriesRow = {
 		contributions?: Array<{ author?: { name?: string | null } | null }> | null;
 	} | null;
 };
+
+// Hardcover reports 0 or null for unrated books; `rating` is a Postgres
+// numeric, so coerce in case it arrives as a string.
+function positiveOrNull(value: number | string | null | undefined) {
+	const number = Number(value);
+	return Number.isFinite(number) && number > 0 ? number : null;
+}
 
 // Novellas this much less read than the series' top book are stray
 // translations or editions, not stories people actually look for.
@@ -120,6 +129,8 @@ export function selectSeriesBooks(
 				author: book.contributions?.[0]?.author?.name?.trim() ?? "",
 				cover: edition?.image?.url?.trim() || book.image?.url?.trim() || null,
 				releaseYear: book.release_year ?? null,
+				rating: positiveOrNull(book.rating),
+				ratingCount: positiveOrNull(book.ratings_count),
 			};
 		});
 }

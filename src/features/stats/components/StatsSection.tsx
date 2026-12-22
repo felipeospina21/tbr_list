@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Loader } from "@/components/layout/Loader";
+import { ChallengesSection } from "@/features/challenges/components/ChallengesSection";
 import { useFetchLibraryStats } from "../api/useFetchLibraryStats";
 import { useFetchReadingActivity } from "../api/useFetchReadingActivity";
 import {
@@ -56,6 +58,7 @@ export const StatsSection = () => {
 			? lists.finished
 			: filterByPeriod(dated, period).map(({ book }) => book);
 	const datedInPeriod = filterByPeriod(dated, period);
+	const years = getYears(dated);
 	const streaks = getMonthStreaks(dated);
 	const buckets = getFinishedBuckets(dated, period);
 
@@ -75,6 +78,7 @@ export const StatsSection = () => {
 					startDates={getStartDates(activity)}
 					progress={getProgressByBook(activity)}
 				/>
+				<ChallengesSection />
 				<SeriesProgressStats series={buildSeriesProgress(lists)} />
 			</div>
 
@@ -86,11 +90,15 @@ export const StatsSection = () => {
 						{ label: "Longest streak (months)", value: streaks.longest },
 					]}
 				/>
-				<PeriodFilter
-					years={getYears(dated)}
-					period={period}
-					onChange={setPeriod}
-				/>
+				{years.length > 0 && (
+					<Link
+						href={`/reading-app/year-in-review/${period.year ?? years[0]}`}
+						className="text-sm font-semibold text-amber-bright"
+					>
+						See your {period.year ?? years[0]} in review
+					</Link>
+				)}
+				<PeriodFilter years={years} period={period} onChange={setPeriod} />
 				<StatsTotals
 					items={[
 						{ label: "Books finished", value: inPeriod.length },

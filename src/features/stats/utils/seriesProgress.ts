@@ -1,7 +1,15 @@
 import type { ReadingListBook } from "../../readingList/server/queries/getReadingListWithBooks";
 import type { BooksByList } from "./libraryStats";
 
+export type SeriesBook = {
+	id: string;
+	title: string;
+	position: number | null;
+	type: string;
+};
+
 export type SeriesProgress = {
+	books: SeriesBook[];
 	key: string;
 	name: string;
 	finished: number;
@@ -26,7 +34,11 @@ export function buildSeriesProgress(
 ): SeriesProgress[] {
 	const series = new Map<
 		string,
-		SeriesProgress & { started: boolean; known: number }
+		Omit<SeriesProgress, "books"> & {
+			books: SeriesBook[];
+			started: boolean;
+			known: number;
+		}
 	>();
 
 	for (const [type, books] of Object.entries(lists)) {
@@ -41,7 +53,15 @@ export function buildSeriesProgress(
 				total: 0,
 				started: false,
 				known: 0,
+				books: [],
 			};
+
+			entry.books.push({
+				id: book.id,
+				title: book.title,
+				position: book.seriesPosition,
+				type,
+			});
 
 			entry.known += 1;
 			entry.total = Math.max(entry.total, book.seriesCount ?? 0);
@@ -53,8 +73,14 @@ export function buildSeriesProgress(
 
 	return [...series.values()]
 		.filter((entry) => entry.started)
-		.map(({ key, name, finished, total, known }) => ({
+		.map(({ key, name, finished, total, known, books }) => ({
 			key,
+			books: books.sort(
+				(a, b) =>
+					(a.position ?? Number.MAX_SAFE_INTEGER) -
+						(b.position ?? Number.MAX_SAFE_INTEGER) ||
+					a.title.localeCompare(b.title),
+			),
 			name,
 			finished,
 			total: Math.max(total, known),
