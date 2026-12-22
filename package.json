@@ -12,7 +12,8 @@
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "tsx ./migrate.ts",
 		"db:backfill:hardcover": "tsx ./backfill-hardcover.ts",
-		"db:backfill:descriptions": "tsx ./backfill-descriptions.ts"
+		"db:backfill:descriptions": "tsx ./backfill-descriptions.ts",
+		"db:backfill:past-reads": "tsx ./backfill-past-reads.ts"
 	},
 	"dependencies": {
 		"@neondatabase/serverless": "^1.1.0",
