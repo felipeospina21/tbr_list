@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useFetchLibraryStats } from "@/features/stats/api/useFetchLibraryStats";
 import { useCreateChallenge } from "../api/useCreateChallenge";
+import { useSeriesChallengeOptions } from "../hooks/useSeriesChallengeOptions";
+import { useStartSeriesChallenge } from "../hooks/useStartSeriesChallenge";
 import {
 	CHALLENGE_PERIODS,
 	CHALLENGE_TYPES,
@@ -43,8 +45,15 @@ export const ChallengeForm: FC = () => {
 	const [startDate, setStartDate] = useState("");
 	const [endDate, setEndDate] = useState("");
 	const [error, setError] = useState<string | null>(null);
-	const { mutate, isPending } = useCreateChallenge();
+	const { mutate, isPending: isCreating } = useCreateChallenge();
+	const startSeries = useStartSeriesChallenge();
 	const { lists } = useFetchLibraryStats();
+	const seriesOptions = useSeriesChallengeOptions(
+		type === "series" ? lists : null,
+		target,
+	);
+	const isPending = isCreating || startSeries.isPending;
+	const seriesLoading = type === "series" && seriesOptions.status === "loading";
 
 	const reset = () => {
 		setType(null);
@@ -83,16 +92,49 @@ export const ChallengeForm: FC = () => {
 		}
 
 		setError(null);
-		mutate(
-			{
-				type,
-				period,
-				...(isSeries ? { bookId: bookId ?? undefined } : { goal: parsedGoal }),
-				target: needsTarget(type) ? target.trim() : undefined,
-				...(period === "custom" ? { startDate, endDate } : {}),
-			},
-			{ onSuccess: reset, onError: () => setError("Could not save it.") },
-		);
+		const payload = {
+			type,
+			period,
+			...(isSeries ? {} : { goal: parsedGoal }),
+			target: needsTarget(type) ? target.trim() : undefined,
+			...(period === "custom" ? { startDate, endDate } : {}),
+		};
+
+		if (isSeries) {
+			const picked = seriesOptions.candidates.find(
+				(book) => book.key === bookId,
+			);
+			const { seriesId } = seriesOptions;
+			const toAdd = picked
+				? picked.listedId === null
+					? [picked]
+					: []
+				: seriesOptions.missing;
+			if (toAdd.length > 0 && seriesId === null) {
+				setError("Could not save it.");
+				return;
+			}
+			startSeries.mutate(
+				{
+					challenge: { ...payload, bookId: picked?.listedId ?? undefined },
+					seriesId: seriesId ?? 0,
+					seriesName: seriesOptions.seriesName,
+					language: seriesOptions.language,
+					toAdd,
+					pickedPosition: picked?.position,
+				},
+				{
+					onSuccess: reset,
+					onError: (err) => setError(err.message),
+				},
+			);
+			return;
+		}
+
+		mutate(payload, {
+			onSuccess: reset,
+			onError: () => setError("Could not save it."),
+		});
 	};
 
 	return (
@@ -112,6 +154,7 @@ export const ChallengeForm: FC = () => {
 							lists={lists}
 							series={target}
 							bookId={bookId}
+							options={seriesOptions}
 							onChange={(nextSeries, nextBookId) => {
 								setTarget(nextSeries);
 								setBookId(nextBookId);
@@ -171,8 +214,12 @@ export const ChallengeForm: FC = () => {
 							{error}
 						</p>
 					)}
-					<Button type="submit" variant="accent" disabled={isPending}>
-						Start challenge
+					<Button
+						type="submit"
+						variant="accent"
+						disabled={isPending || seriesLoading}
+					>
+						{startSeries.isPending ? "Adding books..." : "Start challenge"}
 					</Button>
 				</>
 			)}
