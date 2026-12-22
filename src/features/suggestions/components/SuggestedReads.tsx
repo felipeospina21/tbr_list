@@ -32,7 +32,7 @@ export const SuggestedReads = () => {
 
 	if (suggestions.isPending) {
 		return (
-			<div className="flex items-center gap-2 px-4 pt-6 text-sm text-paper-dim">
+			<div className="flex items-center gap-2 overflow-hidden px-4 pt-6 text-sm text-paper-dim">
 				<Spinner /> Finding books you might like…
 			</div>
 		);
