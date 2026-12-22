@@ -7,6 +7,7 @@ import {
 	DrawerTrigger,
 } from "@/components/drawer";
 import type { SeriesProgress } from "../utils/seriesProgress";
+import { TopItemsList } from "./TopItemsList";
 
 const STATUS_LABELS: Record<string, string> = {
 	finished: "Read",
@@ -27,9 +28,11 @@ export const SeriesProgressStats: FC<SeriesProgressStatsProps> = ({
 		{series.length === 0 ? (
 			<p className="text-sm text-paper-dim">No series started yet.</p>
 		) : (
-			<ul className="flex flex-col gap-3">
-				{series.map(({ key, name, finished, total, books }) => (
-					<li key={key} className="flex flex-col gap-1">
+			<TopItemsList
+				items={series}
+				getKey={(item) => item.key}
+				renderItem={({ name, finished, total, books }) => (
+					<>
 						<Drawer>
 							<DrawerTrigger className="flex justify-between gap-3 text-left text-sm">
 								<span className="truncate text-paper">{name}</span>
@@ -68,9 +71,9 @@ export const SeriesProgressStats: FC<SeriesProgressStatsProps> = ({
 								style={{ width: `${(finished / total) * 100}%` }}
 							/>
 						</div>
-					</li>
-				))}
-			</ul>
+					</>
+				)}
+			/>
 		)}
 	</section>
 );

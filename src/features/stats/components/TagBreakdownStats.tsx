@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import type { TagShare } from "../utils/libraryStats";
+import { TopItemsList } from "./TopItemsList";
 
 interface TagBreakdownStatsProps {
 	title: string;
@@ -20,9 +21,11 @@ export const TagBreakdownStats: FC<TagBreakdownStatsProps> = ({
 			{tags.length === 0 ? (
 				<p className="text-sm text-paper-dim">{emptyText}</p>
 			) : (
-				<ul className="flex flex-col gap-3">
-					{tags.map(({ label, count }) => (
-						<li key={label} className="flex flex-col gap-1">
+				<TopItemsList
+					items={tags}
+					getKey={(tag) => tag.label}
+					renderItem={({ label, count }) => (
+						<>
 							<div className="flex justify-between text-sm">
 								<span className="capitalize text-paper">{label}</span>
 								<span className="text-paper-dim">{count}</span>
@@ -33,9 +36,9 @@ export const TagBreakdownStats: FC<TagBreakdownStatsProps> = ({
 									style={{ width: `${(count / max) * 100}%` }}
 								/>
 							</div>
-						</li>
-					))}
-				</ul>
+						</>
+					)}
+				/>
 			)}
 		</section>
 	);
