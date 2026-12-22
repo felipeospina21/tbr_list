@@ -33,6 +33,7 @@ async function countSeries(
 	from: Date,
 	to: Date,
 ) {
+	// Whole series: the period is a deadline, so books finished earlier count.
 	const rows = await db
 		.selectDistinct({ bookId: userReadingSessions.bookId })
 		.from(userReadingSessions)
@@ -41,7 +42,7 @@ async function countSeries(
 			and(
 				eq(userReadingSessions.userId, userId),
 				eq(userReadingSessions.status, "finished"),
-				gte(userReadingSessions.finishedAt, from),
+				bookId ? gte(userReadingSessions.finishedAt, from) : undefined,
 				lt(userReadingSessions.finishedAt, to),
 				bookId
 					? eq(userReadingSessions.bookId, bookId)
@@ -52,8 +53,8 @@ async function countSeries(
 	return rows.length;
 }
 
-/** Books left to finish in a series, from the user's lists. */
-async function countUnfinishedSeriesBooks(userId: string, series: string) {
+/** Size of a series and how many of its books are finished, from the user's lists. */
+async function getSeriesTotals(userId: string, series: string) {
 	const rows = await db
 		.select({
 			id: books.id,
@@ -75,17 +76,34 @@ async function countUnfinishedSeriesBooks(userId: string, series: string) {
 		rows.filter((row) => row.listType === "finished").map((row) => row.id),
 	);
 	const total = Math.max(0, ...rows.map((row) => row.seriesCount ?? 0));
-	return countRemainingSeriesBooks(total, known.size, finished.size);
+	return {
+		total: Math.max(total, known.size),
+		known: known.size,
+		finished: finished.size,
+		declared: total,
+	};
+}
+
+/** Books left to finish in a series. */
+async function countUnfinishedSeriesBooks(userId: string, series: string) {
+	const { declared, known, finished } = await getSeriesTotals(userId, series);
+	return countRemainingSeriesBooks(declared, known, finished);
 }
 
 async function computeProgress(
 	userId: string,
-	challenge: ChallengeRow,
-): Promise<number> {
-	const { type, startDate, endDate, target } = challenge;
+	challenge: ChallengeRow & { goal: number },
+): Promise<{ progress: number; goal: number }> {
+	const { type, startDate, endDate, target, goal } = challenge;
 	const { from, to } = getRangeBounds(startDate, endDate);
 
-	if (type === "series") return countSeries(userId, challenge, from, to);
+	if (type === "series") {
+		const progress = await countSeries(userId, challenge, from, to);
+		if (challenge.bookId) return { progress, goal };
+		// Whole series: the goal is the series size, so it reads "3 of 4".
+		const { total } = await getSeriesTotals(userId, target ?? "");
+		return { progress, goal: Math.max(total, progress, 1) };
+	}
 
 	const name = target?.toLowerCase() ?? "";
 	const tagged =
@@ -134,9 +152,10 @@ async function computeProgress(
 	// A book re-read inside the range still counts once.
 	const byBook = new Map(rows.map((row) => [row.bookId, row.pages ?? 0]));
 	if (type === "pages") {
-		return [...byBook.values()].reduce((sum, pages) => sum + pages, 0);
+		const pages = [...byBook.values()].reduce((sum, p) => sum + p, 0);
+		return { progress: pages, goal };
 	}
-	return byBook.size;
+	return { progress: byBook.size, goal };
 }
 
 export async function getChallengesWithProgress(
@@ -156,18 +175,21 @@ export async function getChallengesWithProgress(
 		);
 
 	return Promise.all(
-		challenges.map(async ({ challenge, bookTitle }) => ({
-			id: challenge.id,
-			type: challenge.type as ChallengeType,
-			period: challenge.period as ChallengePeriod,
-			startDate: challenge.startDate,
-			endDate: challenge.endDate,
-			goal: challenge.goal,
-			target: challenge.target,
-			bookId: challenge.bookId,
-			bookTitle,
-			progress: await computeProgress(userId, challenge),
-		})),
+		challenges.map(async ({ challenge, bookTitle }) => {
+			const { progress, goal } = await computeProgress(userId, challenge);
+			return {
+				id: challenge.id,
+				type: challenge.type as ChallengeType,
+				period: challenge.period as ChallengePeriod,
+				startDate: challenge.startDate,
+				endDate: challenge.endDate,
+				goal,
+				target: challenge.target,
+				bookId: challenge.bookId,
+				bookTitle,
+				progress,
+			};
+		}),
 	);
 }
 
