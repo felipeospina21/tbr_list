@@ -92,6 +92,24 @@ export const dismissedSuggestions = pgTable(
 	(table) => [primaryKey({ columns: [table.userId, table.hardcoverBookId] })],
 );
 
+/* READING CHALLENGES */
+export const readingChallenges = pgTable(
+	"reading_challenges",
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		userId: text()
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		year: integer().notNull(),
+		/** Number of books to finish within the year. */
+		goal: integer().notNull(),
+		/** When set, only finished books tagged with this genre count. */
+		genre: text(),
+		createdAt: timestamps.createdAt,
+	},
+	(table) => [index("idx_reading_challenges_user").on(table.userId)],
+);
+
 /* BOOKS */
 export const books = pgTable(
 	"books",
