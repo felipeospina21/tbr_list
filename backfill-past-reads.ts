@@ -7,7 +7,6 @@ config({ path: ".env.local" });
 const args = process.argv.slice(2);
 const dryRun = !args.includes("--apply");
 const filePath = args.find((arg) => !arg.startsWith("--"));
-const userId = process.env.BACKFILL_USER_ID;
 
 const main = async () => {
 	if (!filePath) {
@@ -16,9 +15,22 @@ const main = async () => {
 		);
 		process.exit(1);
 	}
+
+	// Same ids the API gets from the Google session. Without BACKFILL_USER_ID,
+	// use the only user in the database.
+	let userId = process.env.BACKFILL_USER_ID;
 	if (!userId) {
-		console.error("BACKFILL_USER_ID is not set (add it to .env.local).");
-		process.exit(1);
+		const { db } = await import("./src/db/drizzle");
+		const { users } = await import("./src/db/schema");
+		const rows = await db.select({ id: users.id }).from(users).limit(2);
+		if (rows.length !== 1) {
+			console.error(
+				"Set BACKFILL_USER_ID in .env.local: the database has more than one user (or none).",
+			);
+			process.exit(1);
+		}
+		userId = rows[0].id;
+		console.log(`Using the only user in the database: ${userId}`);
 	}
 
 	const { backfillPastReads, PastReadsCsvInvalidError } = await import(
