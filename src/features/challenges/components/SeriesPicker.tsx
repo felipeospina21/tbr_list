@@ -54,6 +54,8 @@ export const SeriesPicker: FC<SeriesPickerProps> = ({
 	const selected = started.find((entry) => entry.name === series);
 	const unfinished =
 		selected?.books.filter((book) => book.type !== "finished") ?? [];
+	const canPickNext = unfinished.length > 0;
+	const activeMode: Mode = mode === "next" && canPickNext ? "next" : "whole";
 	const bookLabels = Object.fromEntries(
 		unfinished.map((book) => [
 			book.id,
@@ -96,12 +98,18 @@ export const SeriesPicker: FC<SeriesPickerProps> = ({
 				<>
 					<Chips
 						label="Goal"
-						options={["next", "whole"] as const}
+						options={(canPickNext ? ["next", "whole"] : ["whole"]) as Mode[]}
 						labels={MODE_LABELS}
-						value={mode}
+						value={activeMode}
 						onChange={pickMode}
 					/>
-					{mode === "next" && (
+					{!canPickNext && (
+						<p className="text-xs text-paper-dim">
+							The next book of this series is not in your lists yet. Add it to
+							pick it as a goal.
+						</p>
+					)}
+					{activeMode === "next" && (
 						<Chips
 							label="Book to finish"
 							options={unfinished.map((book) => book.id)}
