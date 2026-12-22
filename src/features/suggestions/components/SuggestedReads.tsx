@@ -1,11 +1,15 @@
 "use client";
 import { Plus, X } from "lucide-react";
 import Image from "next/image";
+import { useState } from "react";
 import { Spinner } from "@/components/ui/Spinner";
+import { SearchBookDetailsDrawer } from "@/features/search/components/SearchBookDetailsDrawer";
 import { useAddSuggestedBook } from "../api/useAddSuggestedBook";
 import { useDismissSuggestion } from "../api/useDismissSuggestion";
+import { useFetchSuggestionDetails } from "../api/useFetchSuggestionDetails";
 import { useFetchSuggestions } from "../api/useFetchSuggestions";
 import { SEARCH_PAGE_SUGGESTIONS } from "../constants";
+import type { Suggestion } from "../types/suggestions.types";
 import { arrangeSuggestions } from "../utils/arrangeSuggestions";
 
 /** Books like your recent reads, shown on the search page before you search. */
@@ -13,6 +17,18 @@ export const SuggestedReads = () => {
 	const suggestions = useFetchSuggestions();
 	const dismiss = useDismissSuggestion();
 	const add = useAddSuggestedBook();
+	const [selected, setSelected] = useState<Suggestion | null>(null);
+	const details = useFetchSuggestionDetails(selected);
+
+	const addSuggestion = (suggestion: Suggestion) =>
+		add.mutate(
+			{
+				suggestionId: suggestion.id,
+				title: suggestion.title,
+				author: suggestion.author,
+			},
+			{ onSuccess: () => setSelected(null) },
+		);
 
 	if (suggestions.isPending) {
 		return (
@@ -76,33 +92,40 @@ export const SuggestedReads = () => {
 							key={suggestion.id}
 							className="flex items-stretch overflow-hidden rounded-xl border border-stone bg-surface-raised"
 						>
-							<div className="w-[68px] shrink-0 bg-stone">
-								{suggestion.cover && (
-									<Image
-										src={suggestion.cover}
-										alt=""
-										className="h-full w-full object-cover"
-										width={100}
-										height={150}
-									/>
-								)}
-							</div>
-							<div className="flex min-w-0 flex-1 flex-col justify-between gap-1 px-3 py-3">
-								<div>
-									<p className="line-clamp-2 font-lora text-sm font-semibold leading-tight text-paper">
-										{suggestion.title}
-									</p>
-									<p className="mt-0.5 truncate text-xs text-paper-dim">
-										{suggestion.author}
-										{suggestion.releaseYear
-											? ` · ${suggestion.releaseYear}`
-											: null}
+							<button
+								type="button"
+								aria-label={`Show details for ${suggestion.title}`}
+								onClick={() => setSelected(suggestion)}
+								className="flex min-w-0 flex-1 items-stretch text-left"
+							>
+								<div className="w-[68px] shrink-0 bg-stone">
+									{suggestion.cover && (
+										<Image
+											src={suggestion.cover}
+											alt=""
+											className="h-full w-full object-cover"
+											width={100}
+											height={150}
+										/>
+									)}
+								</div>
+								<div className="flex min-w-0 flex-1 flex-col justify-between gap-1 px-3 py-3">
+									<div>
+										<p className="line-clamp-2 font-lora text-sm font-semibold leading-tight text-paper">
+											{suggestion.title}
+										</p>
+										<p className="mt-0.5 truncate text-xs text-paper-dim">
+											{suggestion.author}
+											{suggestion.releaseYear
+												? ` · ${suggestion.releaseYear}`
+												: null}
+										</p>
+									</div>
+									<p className="line-clamp-2 text-xs text-amber-bright">
+										{suggestion.reason}
 									</p>
 								</div>
-								<p className="line-clamp-2 text-xs text-amber-bright">
-									{suggestion.reason}
-								</p>
-							</div>
+							</button>
 							<div className="flex flex-col items-center justify-between py-2 pr-2">
 								<button
 									type="button"
@@ -116,13 +139,7 @@ export const SuggestedReads = () => {
 									type="button"
 									aria-label={`Add ${suggestion.title} to TBR`}
 									disabled={add.isPending}
-									onClick={() =>
-										add.mutate({
-											suggestionId: suggestion.id,
-											title: suggestion.title,
-											author: suggestion.author,
-										})
-									}
+									onClick={() => addSuggestion(suggestion)}
 									className="flex size-9 items-center justify-center rounded-full bg-amber text-night transition-all active:scale-90 disabled:opacity-60"
 								>
 									{isAdding ? <Spinner /> : <Plus size={15} />}
@@ -132,6 +149,13 @@ export const SuggestedReads = () => {
 					);
 				})}
 			</ul>
+			<SearchBookDetailsDrawer
+				book={details.data ?? null}
+				isAdded={false}
+				isAdding={add.isPending}
+				onAdd={() => selected && addSuggestion(selected)}
+				onClose={() => setSelected(null)}
+			/>
 		</section>
 	);
 };
