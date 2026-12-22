@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { Loader } from "@/components/layout/Loader";
+import { ChallengesSection } from "@/features/challenges/components/ChallengesSection";
 import { useFetchLibraryStats } from "../api/useFetchLibraryStats";
 import { useFetchReadingActivity } from "../api/useFetchReadingActivity";
 import {
@@ -75,6 +76,7 @@ export const StatsSection = () => {
 					startDates={getStartDates(activity)}
 					progress={getProgressByBook(activity)}
 				/>
+				<ChallengesSection />
 				<SeriesProgressStats series={buildSeriesProgress(lists)} />
 			</div>
 
