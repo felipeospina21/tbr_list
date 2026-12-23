@@ -6,6 +6,7 @@ import {
 	books,
 	readingListItems,
 	readingLists,
+	userReadingSessions,
 } from "@/db/schema";
 import { ReadingListType } from "@/features/readingList/types";
 
@@ -32,6 +33,8 @@ export interface ReadingListBook {
 	canonicalId: number;
 	rating: number | null;
 	ratingCount: number | null;
+	/** ISO instant the user finished the book, if they have. */
+	finishedAt: string | null;
 }
 
 export interface GetReadingListWithBooks {
@@ -46,10 +49,10 @@ export async function getReadingListWithBooks(
 ) {
 	// 1. Fetch the distinct list of books and their list position metrics (Exactly 1 row per book)
 	const baseBooks = await db
-			.select({
-				id: books.id,
-				sourceBookId: books.primarySourceBookId,
-				title: books.title,
+		.select({
+			id: books.id,
+			sourceBookId: books.primarySourceBookId,
+			title: books.title,
 			author: books.author,
 			cover: books.cover,
 			pages: books.pages,
@@ -67,10 +70,18 @@ export async function getReadingListWithBooks(
 			rating: books.rating,
 			ratingCount: books.ratingsCount,
 			position: readingListItems.position,
+			finishedAt: userReadingSessions.finishedAt,
 		})
 		.from(readingListItems)
 		.innerJoin(readingLists, eq(readingListItems.listId, readingLists.id))
 		.innerJoin(books, eq(readingListItems.bookId, books.id))
+		.leftJoin(
+			userReadingSessions,
+			and(
+				eq(userReadingSessions.userId, readingLists.userId),
+				eq(userReadingSessions.bookId, books.id),
+			),
+		)
 		.where(and(eq(readingLists.userId, userId), eq(readingLists.type, type)))
 		.orderBy(readingListItems.position);
 
@@ -108,6 +119,7 @@ export async function getReadingListWithBooks(
 
 		return {
 			...book,
+			finishedAt: book.finishedAt?.toISOString() ?? null,
 			genres,
 			moods,
 		};

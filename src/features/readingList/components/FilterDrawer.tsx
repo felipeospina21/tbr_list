@@ -7,26 +7,30 @@ import {
 	DrawerHeader,
 	DrawerTitle,
 } from "@/components/drawer";
+import type { ListView } from "../hooks/useListView";
 import type { ReadingListBook } from "../server/queries/getReadingListWithBooks";
-import {
-	BOOK_LENGTHS,
-	countBy,
-	filterBooks,
-	getBookLength,
-	getMainGenre,
-	type ListFilters,
-	SERIES_FILTERS,
-	topTags,
-} from "../utils/listFilters";
 import {
 	formatLanguage,
 	formatTag,
 	LENGTH_LABELS,
 	SERIES_LABELS,
 } from "../utils/listFilterLabels";
+import {
+	BOOK_LENGTHS,
+	countBy,
+	filterBooks,
+	finishedYears,
+	getBookLength,
+	getFinishedYear,
+	getMainGenre,
+	type ListFilters,
+	SERIES_FILTERS,
+	setFinishedYear,
+	topTags,
+} from "../utils/listFilters";
 import { FilterChip } from "./FilterChip";
+import { FinishedRangePicker } from "./FinishedRangePicker";
 import { ViewToggle } from "./ViewToggle";
-import type { ListView } from "../hooks/useListView";
 
 const TAG_LIMIT = 12;
 
@@ -80,6 +84,11 @@ export const FilterDrawer: FC<FilterDrawerProps> = ({
 		...new Set(books.map((b) => b.language).filter((l): l is string => !!l)),
 	].sort();
 	const languageCounts = countBy(matching, languages, (b) => b.language);
+
+	const years = finishedYears(books);
+	const yearCounts = countBy(matching, years.map(String), (b) =>
+		String(getFinishedYear(b)),
+	);
 
 	return (
 		<Drawer open={open} onOpenChange={onOpenChange}>
@@ -181,6 +190,26 @@ export const FilterDrawer: FC<FilterDrawerProps> = ({
 								}
 							/>
 						))}
+					</FilterGroup>
+
+					<FilterGroup title="Finished" hidden={years.length === 0}>
+						{years.map((year) => (
+							<FilterChip
+								key={year}
+								label={String(year)}
+								count={yearCounts[String(year)]}
+								selected={filters.finishedYear === year}
+								onToggle={() =>
+									onChange(
+										setFinishedYear(
+											filters,
+											filters.finishedYear === year ? null : year,
+										),
+									)
+								}
+							/>
+						))}
+						<FinishedRangePicker filters={filters} onChange={onChange} />
 					</FilterGroup>
 				</div>
 
