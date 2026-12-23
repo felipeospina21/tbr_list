@@ -20,7 +20,7 @@ export const FilterButton: FC<FilterButtonProps> = ({
 				: "View and filter"
 		}
 		className={cn(
-			"relative shrink-0 flex items-center justify-center w-10 rounded-xl transition-colors active:scale-95",
+			"relative shrink-0 flex items-center justify-center w-10 rounded-xl bg-surface transition-colors active:scale-95",
 			activeCount > 0 ? "text-amber-bright" : "text-paper-dim",
 		)}
 	>
