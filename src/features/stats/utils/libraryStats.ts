@@ -15,8 +15,6 @@ export type LibraryStats = {
 	queuePages: number;
 };
 
-const TOP_TAGS = 5;
-
 export function sumPages(books: readonly Pick<ReadingListBook, "pages">[]) {
 	return books.reduce((sum, book) => sum + (book.pages ?? 0), 0);
 }
@@ -43,7 +41,7 @@ function countTags(
 /** Books per main genre, biggest first. Books without genres are skipped. */
 export function getGenreBreakdown(
 	books: readonly ReadingListBook[],
-	limit = TOP_TAGS,
+	limit = Number.POSITIVE_INFINITY,
 ): TagShare[] {
 	return countTags(
 		books,
@@ -58,7 +56,7 @@ export function getGenreBreakdown(
 /** Books per mood, biggest first. A book counts once for each of its moods. */
 export function getMoodBreakdown(
 	books: readonly ReadingListBook[],
-	limit = TOP_TAGS,
+	limit = Number.POSITIVE_INFINITY,
 ): TagShare[] {
 	return countTags(books, (book) => book.moods, limit);
 }
