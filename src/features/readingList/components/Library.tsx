@@ -40,8 +40,8 @@ export const Library = () => {
 			    padding so it covers the full width. */}
 			<div
 				className={cn(
-					"sticky top-0 z-20 -mx-2 -mt-2 bg-[#0d1110] px-2 pt-2 transition-[padding,box-shadow] duration-200",
-					compact ? "pb-1 shadow-[0_1px_0_rgba(255,255,255,0.06)]" : "pb-2",
+					"sticky top-0 z-20 -mx-2 -mt-2 px-2 transition-[padding] duration-200",
+					compact ? "pt-1 pb-0.5" : "pt-2 pb-2",
 				)}
 			>
 				<div className="flex gap-2">
