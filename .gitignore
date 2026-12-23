@@ -44,3 +44,7 @@ yarn-error.log*
 next-env.d.ts
 
 .hippo/*
+
+# personal past-reads imports
+past-reads*.csv
+!past-reads.example.csv
