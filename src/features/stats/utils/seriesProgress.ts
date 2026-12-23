@@ -17,8 +17,6 @@ export type SeriesProgress = {
 	total: number;
 };
 
-const TOP_SERIES = 5;
-
 function getSeriesKey(book: ReadingListBook) {
 	if (book.seriesId !== null) return `id:${book.seriesId}`;
 	return book.seriesName ? `name:${book.seriesName.toLowerCase()}` : null;
@@ -30,7 +28,7 @@ function getSeriesKey(book: ReadingListBook) {
  */
 export function buildSeriesProgress(
 	lists: BooksByList,
-	limit = TOP_SERIES,
+	limit = Number.POSITIVE_INFINITY,
 ): SeriesProgress[] {
 	const series = new Map<
 		string,
