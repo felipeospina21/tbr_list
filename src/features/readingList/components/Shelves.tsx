@@ -66,7 +66,12 @@ export const Shelves: FC<ShelvesProps> = ({ currentList, compact = false }) => {
 	};
 
 	return (
-		<div className="flex rounded-xl p-1 gap-1 bg-surface">
+		<div
+			className={cn(
+				"flex rounded-xl p-1 gap-1 transition-colors duration-200",
+				compact ? "bg-transparent" : "bg-surface",
+			)}
+		>
 			{shelves.map((s) => (
 				<button
 					key={s.type}

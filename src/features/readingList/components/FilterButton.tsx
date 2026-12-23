@@ -5,11 +5,14 @@ import { cn } from "@/lib/utils";
 interface FilterButtonProps {
 	activeCount: number;
 	onClick: () => void;
+	/** Drops the fill so the button floats over the list. */
+	compact?: boolean;
 }
 
 export const FilterButton: FC<FilterButtonProps> = ({
 	activeCount,
 	onClick,
+	compact = false,
 }) => (
 	<button
 		type="button"
@@ -20,7 +23,8 @@ export const FilterButton: FC<FilterButtonProps> = ({
 				: "View and filter"
 		}
 		className={cn(
-			"relative shrink-0 flex items-center justify-center w-10 rounded-xl bg-surface transition-colors active:scale-95",
+			"relative shrink-0 flex items-center justify-center w-10 rounded-xl transition-colors active:scale-95",
+			compact ? "bg-transparent" : "bg-surface",
 			activeCount > 0 ? "text-amber-bright" : "text-paper-dim",
 		)}
 	>

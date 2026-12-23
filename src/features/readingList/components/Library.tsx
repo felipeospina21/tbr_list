@@ -49,6 +49,7 @@ export const Library = () => {
 						<Shelves currentList={currentList} compact={compact} />
 					</div>
 					<FilterButton
+						compact={compact}
 						activeCount={activeCount}
 						onClick={() => setFiltersOpen(true)}
 					/>
