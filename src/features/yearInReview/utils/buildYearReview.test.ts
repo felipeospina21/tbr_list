@@ -33,6 +33,7 @@ const finished = (
 		canonicalId: 1,
 		rating: null,
 		ratingCount: null,
+		finishedAt: null,
 		...extra,
 	},
 	startedAt: null,

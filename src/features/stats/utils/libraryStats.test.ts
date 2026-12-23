@@ -36,6 +36,7 @@ const book = (
 	canonicalId: 1,
 	rating: null,
 	ratingCount: null,
+	finishedAt: null,
 	...extra,
 });
 

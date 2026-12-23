@@ -44,6 +44,7 @@ const listed = (
 	canonicalId: 1,
 	rating: null,
 	ratingCount: null,
+	finishedAt: null,
 });
 
 test("finds the next main book and skips novellas", () => {

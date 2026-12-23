@@ -14,12 +14,51 @@ const PARAM = {
 	length: "length",
 	series: "series",
 	language: "lang",
+	finishedYear: "fy",
+	finishedFrom: "from",
+	finishedTo: "to",
 } as const;
 
 function oneOf<T extends string>(values: readonly T[], value: string | null) {
 	return value !== null && (values as readonly string[]).includes(value)
 		? (value as T)
 		: null;
+}
+
+function parseYear(value: string | null) {
+	return value !== null && /^\d{4}$/.test(value) ? Number(value) : null;
+}
+
+/** A real `YYYY-MM-DD` day, so "2025-02-30" is rejected. */
+function parseDay(value: string | null) {
+	if (value === null || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+
+	const [year, month, day] = value.split("-").map(Number);
+	const date = new Date(year, month - 1, day);
+	const valid =
+		date.getFullYear() === year &&
+		date.getMonth() === month - 1 &&
+		date.getDate() === day;
+
+	return valid ? value : null;
+}
+
+/** A year wins over a range; a range with from after to loses its `from`. */
+function parseFinished(params: URLSearchParams) {
+	const finishedYear = parseYear(params.get(PARAM.finishedYear));
+	if (finishedYear !== null) {
+		return { finishedYear, finishedFrom: null, finishedTo: null };
+	}
+
+	const from = parseDay(params.get(PARAM.finishedFrom));
+	const to = parseDay(params.get(PARAM.finishedTo));
+	const swapped = from !== null && to !== null && from > to;
+
+	return {
+		finishedYear: null,
+		finishedFrom: swapped ? null : from,
+		finishedTo: to,
+	};
 }
 
 /** Reads filters from the URL; unknown values are ignored. */
@@ -35,6 +74,7 @@ export function parseListFilters(params: URLSearchParams): ListFilters {
 		length: oneOf<BookLength>(BOOK_LENGTHS, params.get(PARAM.length)),
 		series: oneOf<SeriesFilter>(SERIES_FILTERS, params.get(PARAM.series)),
 		language: language && /^[a-z]{2}$/.test(language) ? language : null,
+		...parseFinished(params),
 	};
 }
 
@@ -51,6 +91,13 @@ export function writeListFilters(
 	if (filters.length) next.set(PARAM.length, filters.length);
 	if (filters.series) next.set(PARAM.series, filters.series);
 	if (filters.language) next.set(PARAM.language, filters.language);
+	if (filters.finishedYear !== null) {
+		next.set(PARAM.finishedYear, String(filters.finishedYear));
+	} else {
+		if (filters.finishedFrom)
+			next.set(PARAM.finishedFrom, filters.finishedFrom);
+		if (filters.finishedTo) next.set(PARAM.finishedTo, filters.finishedTo);
+	}
 
 	return next;
 }

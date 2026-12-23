@@ -40,6 +40,7 @@ const makeBook = (id: string): ReadingListBook => ({
 	canonicalId: 1,
 	rating: null,
 	ratingCount: null,
+	finishedAt: null,
 });
 
 // Local-time dates, since the stats group by the reader's calendar.

@@ -4,6 +4,7 @@ import { FC } from "react";
 
 // Big and bold enough to read on a phone without labels.
 const ICON_PROPS = { size: 18, strokeWidth: 2.25 } as const;
+
 import { useFetchReadingList } from "@/features/readingList/api/useFetchReadingList";
 import { ReadingListType } from "@/features/readingList/types";
 import { cn } from "@/lib/utils";
@@ -11,8 +12,10 @@ import { Spinner } from "../../../components/ui/Spinner";
 
 interface ShelvesProps {
 	currentList: ReadingListType;
+	/** Smaller tabs that show only icons. */
+	compact?: boolean;
 }
-export const Shelves: FC<ShelvesProps> = ({ currentList }) => {
+export const Shelves: FC<ShelvesProps> = ({ currentList, compact = false }) => {
 	const listBooksQuery = useFetchReadingList(currentList);
 	const listsCount = listBooksQuery.data?.counts;
 
@@ -71,9 +74,10 @@ export const Shelves: FC<ShelvesProps> = ({ currentList }) => {
 					aria-pressed={currentList === s.type}
 					title={s.label}
 					className={cn(
-						"flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold font-nunito transition-all active:scale-95",
+						"flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold font-nunito transition-all duration-200 active:scale-95",
+						compact ? "py-1" : "py-2",
 						// The selected tab also shows its label, so it gets more room.
-						currentList === s.type ? "flex-[2]" : "flex-1",
+						currentList === s.type && !compact ? "flex-[2]" : "flex-1",
 						currentList === s.type ? "bg-surface-high" : "bg-transparent",
 						currentList === s.type ? "text-amber-bright" : "text-paper-dim",
 						currentList === s.type
@@ -85,11 +89,14 @@ export const Shelves: FC<ShelvesProps> = ({ currentList }) => {
 					<span className="flex items-center" aria-hidden>
 						{s.icon}
 					</span>
-					{currentList === s.type && <span aria-hidden>{s.label}</span>}
+					{currentList === s.type && !compact && (
+						<span aria-hidden>{s.label}</span>
+					)}
 					<span
 						aria-hidden
 						className={cn(
-							"ml-0.5 text-xs rounded-full px-1.5 py-px",
+							"ml-0.5 text-xs rounded-full px-1.5 py-px transition-all duration-200",
+							compact && "hidden",
 							currentList === s.type ? "bg-amber-dim" : "bg-stone",
 							currentList === s.type ? "text-amber-bright " : "text-paper-dim",
 						)}

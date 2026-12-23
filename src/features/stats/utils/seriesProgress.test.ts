@@ -32,6 +32,7 @@ const book = (
 	canonicalId: 1,
 	rating: null,
 	ratingCount: null,
+	finishedAt: null,
 });
 
 const lists = (extra: Partial<BooksByList>): BooksByList => ({
