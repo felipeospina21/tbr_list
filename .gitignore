@@ -47,4 +47,5 @@ next-env.d.ts
 
 # personal past-reads imports
 past-reads*.csv
+*_books.csv
 !past-reads.example.csv
