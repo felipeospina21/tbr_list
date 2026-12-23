@@ -12,7 +12,7 @@ import { Spinner } from "../../../components/ui/Spinner";
 
 interface ShelvesProps {
 	currentList: ReadingListType;
-	/** Smaller tabs: other lists show only their icon. */
+	/** Smaller tabs that show only icons. */
 	compact?: boolean;
 }
 export const Shelves: FC<ShelvesProps> = ({ currentList, compact = false }) => {
@@ -77,7 +77,7 @@ export const Shelves: FC<ShelvesProps> = ({ currentList, compact = false }) => {
 						"flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold font-nunito transition-all duration-200 active:scale-95",
 						compact ? "py-1" : "py-2",
 						// The selected tab also shows its label, so it gets more room.
-						currentList === s.type ? "flex-[2]" : "flex-1",
+						currentList === s.type && !compact ? "flex-[2]" : "flex-1",
 						currentList === s.type ? "bg-surface-high" : "bg-transparent",
 						currentList === s.type ? "text-amber-bright" : "text-paper-dim",
 						currentList === s.type
@@ -89,12 +89,14 @@ export const Shelves: FC<ShelvesProps> = ({ currentList, compact = false }) => {
 					<span className="flex items-center" aria-hidden>
 						{s.icon}
 					</span>
-					{currentList === s.type && <span aria-hidden>{s.label}</span>}
+					{currentList === s.type && !compact && (
+						<span aria-hidden>{s.label}</span>
+					)}
 					<span
 						aria-hidden
 						className={cn(
 							"ml-0.5 text-xs rounded-full px-1.5 py-px transition-all duration-200",
-							compact && currentList !== s.type && "hidden",
+							compact && "hidden",
 							currentList === s.type ? "bg-amber-dim" : "bg-stone",
 							currentList === s.type ? "text-amber-bright " : "text-paper-dim",
 						)}
