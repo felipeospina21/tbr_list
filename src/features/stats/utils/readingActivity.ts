@@ -14,10 +14,18 @@ export const ALL_TIME: Period = { year: null, month: null };
 
 export type Bucket = { label: string; count: number };
 
+export type TimedBook = {
+	title: string;
+	author: string;
+	cover: string;
+	pages: number | null;
+	days: number;
+};
+
 export type ReadingTime = {
 	averageDays: number;
-	fastest: { title: string; days: number };
-	slowest: { title: string; days: number };
+	fastest: TimedBook;
+	slowest: TimedBook;
 };
 
 export type MonthStreaks = { current: number; longest: number };
@@ -139,7 +147,17 @@ export function getReadingTime(
 ): ReadingTime | null {
 	const timed = items.flatMap((item) => {
 		const days = getReadingDays(item);
-		return days === null ? [] : [{ title: item.book.title, days }];
+		return days === null
+			? []
+			: [
+					{
+						title: item.book.title,
+						author: item.book.author,
+						cover: item.book.cover,
+						pages: item.book.pages,
+						days,
+					},
+				];
 	});
 
 	const first = timed[0];
