@@ -1,15 +1,15 @@
-import { unauthorized } from "next/navigation";
 import z from "zod";
 import { getCurrentUserId } from "@/features/auth/server/getCurrentUserId";
 import { updateReadingProgress } from "@/features/readingList/server/commands/updateReadingProgress";
 import { updateReadingProgressSchema } from "@/features/stats/schemas/updateReadingProgress.schema";
 import { ApiResponseHelper } from "@/lib/api/apiResponse";
+import { UnauthorizedError } from "@/lib/errors/UnauthorizedError";
 
 export async function PATCH(request: Request) {
 	try {
 		const userId = await getCurrentUserId();
 		if (!userId) {
-			return unauthorized();
+			return ApiResponseHelper.handle(new UnauthorizedError());
 		}
 
 		const payload = updateReadingProgressSchema.safeParse(await request.json());

@@ -1,15 +1,15 @@
-import { unauthorized } from "next/navigation";
 import z from "zod";
 import { getCurrentUserId } from "@/features/auth/server/getCurrentUserId";
 import { addSuggestedBookSchema } from "@/features/suggestions/schemas/suggestions.schema";
 import { addSuggestedBook } from "@/features/suggestions/server/addSuggestedBook";
 import { ApiResponseHelper } from "@/lib/api/apiResponse";
+import { UnauthorizedError } from "@/lib/errors/UnauthorizedError";
 
 export async function POST(request: Request) {
 	try {
 		const userId = await getCurrentUserId();
 		if (!userId) {
-			return unauthorized();
+			return ApiResponseHelper.handle(new UnauthorizedError());
 		}
 
 		const payload = addSuggestedBookSchema.safeParse(await request.json());

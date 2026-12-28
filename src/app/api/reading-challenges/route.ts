@@ -1,4 +1,3 @@
-import { unauthorized } from "next/navigation";
 import z from "zod";
 import { getCurrentUserId } from "@/features/auth/server/getCurrentUserId";
 import {
@@ -15,6 +14,7 @@ import type { ChallengeProgress } from "@/features/challenges/types/challenge.ty
 import { resolveRange } from "@/features/challenges/utils/challengeProgress";
 import { ApiResponseHelper } from "@/lib/api/apiResponse";
 import { withRetry } from "@/lib/api/withRetry";
+import { UnauthorizedError } from "@/lib/errors/UnauthorizedError";
 
 export type FetchReadingChallenges = ChallengeProgress[];
 
@@ -22,7 +22,7 @@ export async function GET() {
 	try {
 		const userId = await getCurrentUserId();
 		if (!userId) {
-			return unauthorized();
+			return ApiResponseHelper.handle(new UnauthorizedError());
 		}
 
 		const challenges = await withRetry(() => getChallengesWithProgress(userId));
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
 	try {
 		const userId = await getCurrentUserId();
 		if (!userId) {
-			return unauthorized();
+			return ApiResponseHelper.handle(new UnauthorizedError());
 		}
 
 		const payload = createChallengeSchema.safeParse(await request.json());
@@ -84,7 +84,7 @@ export async function DELETE(request: Request) {
 	try {
 		const userId = await getCurrentUserId();
 		if (!userId) {
-			return unauthorized();
+			return ApiResponseHelper.handle(new UnauthorizedError());
 		}
 
 		const payload = deleteChallengeSchema.safeParse(await request.json());

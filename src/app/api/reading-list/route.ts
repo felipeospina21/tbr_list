@@ -1,4 +1,3 @@
-import { unauthorized } from "next/navigation";
 import z from "zod";
 import { getCurrentUserId } from "@/features/auth/server/getCurrentUserId";
 import {
@@ -20,6 +19,7 @@ import {
 } from "@/features/readingList/server/queries/getReadingListWithBooks";
 import { ApiResponseHelper } from "@/lib/api/apiResponse";
 import { withRetry } from "@/lib/api/withRetry";
+import { UnauthorizedError } from "@/lib/errors/UnauthorizedError";
 
 export interface FetchRedingLists {
 	items: GetReadingListWithBooks;
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
 	try {
 		const userId = await getCurrentUserId();
 		if (!userId) {
-			return unauthorized();
+			return ApiResponseHelper.handle(new UnauthorizedError());
 		}
 
 		const type = getRequestedListType(request);
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 	try {
 		const userId = await getCurrentUserId();
 		if (!userId) {
-			return unauthorized();
+			return ApiResponseHelper.handle(new UnauthorizedError());
 		}
 
 		const input = await request.json();
@@ -78,7 +78,7 @@ export async function PATCH(request: Request) {
 	try {
 		const userId = await getCurrentUserId();
 		if (!userId) {
-			return unauthorized();
+			return ApiResponseHelper.handle(new UnauthorizedError());
 		}
 
 		const body: unknown = await request.json();
@@ -151,7 +151,7 @@ export async function DELETE(request: Request) {
 	try {
 		const userId = await getCurrentUserId();
 		if (!userId) {
-			return unauthorized();
+			return ApiResponseHelper.handle(new UnauthorizedError());
 		}
 
 		const body = await request.json();

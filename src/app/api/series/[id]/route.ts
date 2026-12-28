@@ -1,8 +1,8 @@
-import { unauthorized } from "next/navigation";
 import z from "zod";
 import { getCurrentUserId } from "@/features/auth/server/getCurrentUserId";
 import { fetchHardcoverSeries } from "@/features/series/server/fetchHardcoverSeries";
 import { ApiResponseHelper } from "@/lib/api/apiResponse";
+import { UnauthorizedError } from "@/lib/errors/UnauthorizedError";
 
 const seriesIdSchema = z.coerce.number().int().positive();
 const languageSchema = z
@@ -17,7 +17,7 @@ export async function GET(
 	try {
 		const userId = await getCurrentUserId();
 		if (!userId) {
-			return unauthorized();
+			return ApiResponseHelper.handle(new UnauthorizedError());
 		}
 
 		const id = seriesIdSchema.safeParse((await params).id);

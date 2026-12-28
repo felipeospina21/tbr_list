@@ -1,4 +1,3 @@
-import { unauthorized } from "next/navigation";
 import z from "zod";
 import { getCurrentUserId } from "@/features/auth/server/getCurrentUserId";
 import { updateSessionDates } from "@/features/readingList/server/commands/updateSessionDates";
@@ -9,6 +8,7 @@ import {
 } from "@/features/stats/server/getReadingActivity";
 import { ApiResponseHelper } from "@/lib/api/apiResponse";
 import { withRetry } from "@/lib/api/withRetry";
+import { UnauthorizedError } from "@/lib/errors/UnauthorizedError";
 
 export type FetchReadingActivity = ReadingActivityEntry[];
 
@@ -16,7 +16,7 @@ export async function GET() {
 	try {
 		const userId = await getCurrentUserId();
 		if (!userId) {
-			return unauthorized();
+			return ApiResponseHelper.handle(new UnauthorizedError());
 		}
 
 		const activity = await withRetry(() => getReadingActivity(userId));
@@ -31,7 +31,7 @@ export async function PATCH(request: Request) {
 	try {
 		const userId = await getCurrentUserId();
 		if (!userId) {
-			return unauthorized();
+			return ApiResponseHelper.handle(new UnauthorizedError());
 		}
 
 		const payload = updateSessionDatesSchema.safeParse(await request.json());
