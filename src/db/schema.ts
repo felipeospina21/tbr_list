@@ -79,6 +79,35 @@ export const userReadingSessions = pgTable(
 	],
 );
 
+/* READING PROGRESS EVENTS */
+/**
+ * Pages gained each time the reader updates their progress, so page
+ * challenges can count reading done inside their dates. Negative when the
+ * reader corrects their progress down.
+ */
+export const readingProgressEvents = pgTable(
+	"reading_progress_events",
+	{
+		id: uuid().primaryKey().defaultRandom(),
+		userId: text()
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		bookId: uuid()
+			.notNull()
+			.references(() => books.id, { onDelete: "cascade" }),
+		pages: integer().notNull(),
+		createdAt: timestamp({ withTimezone: true, mode: "date" })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => [
+		index("idx_reading_progress_events_user_date").on(
+			table.userId,
+			table.createdAt,
+		),
+	],
+);
+
 /* DISMISSED SUGGESTIONS */
 export const dismissedSuggestions = pgTable(
 	"dismissed_suggestions",

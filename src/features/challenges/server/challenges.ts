@@ -1,4 +1,4 @@
-import { and, eq, exists, gte, lt, sql } from "drizzle-orm";
+import { and, eq, exists, gte, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/db/drizzle";
 import {
 	bookGenres,
@@ -7,6 +7,7 @@ import {
 	readingChallenges,
 	readingListItems,
 	readingLists,
+	readingProgressEvents,
 	userReadingSessions,
 } from "@/db/schema";
 import type {
@@ -18,6 +19,7 @@ import {
 	countRemainingSeriesBooks,
 	getRangeBounds,
 } from "../utils/challengeProgress";
+import { getRemainingPages } from "../utils/pagesRead";
 
 interface ChallengeRow {
 	type: string;
@@ -136,7 +138,11 @@ async function computeProgress(
 					: undefined;
 
 	const rows = await db
-		.select({ bookId: userReadingSessions.bookId, pages: books.pages })
+		.select({
+			bookId: userReadingSessions.bookId,
+			pages: books.pages,
+			startedAt: userReadingSessions.startedReadingAt,
+		})
 		.from(userReadingSessions)
 		.innerJoin(books, eq(books.id, userReadingSessions.bookId))
 		.where(
@@ -150,12 +156,78 @@ async function computeProgress(
 		);
 
 	// A book re-read inside the range still counts once.
-	const byBook = new Map(rows.map((row) => [row.bookId, row.pages ?? 0]));
+	const byBook = new Map(rows.map((row) => [row.bookId, row]));
 	if (type === "pages") {
-		const pages = [...byBook.values()].reduce((sum, p) => sum + p, 0);
-		return { progress: pages, goal };
+		const progress = await countPagesRead(
+			userId,
+			[...byBook.values()],
+			from,
+			to,
+		);
+		return { progress, goal };
 	}
 	return { progress: byBook.size, goal };
+}
+
+/**
+ * Pages read in `[from, to)`: progress logged in the range, plus what each
+ * book finished in the range adds on top of its logged progress.
+ */
+async function countPagesRead(
+	userId: string,
+	finished: readonly {
+		bookId: string;
+		pages: number | null;
+		startedAt: Date | null;
+	}[],
+	from: Date,
+	to: Date,
+) {
+	const [inRange] = await db
+		.select({
+			pages: sql<number>`coalesce(sum(${readingProgressEvents.pages}), 0)::int`,
+		})
+		.from(readingProgressEvents)
+		.where(
+			and(
+				eq(readingProgressEvents.userId, userId),
+				gte(readingProgressEvents.createdAt, from),
+				lt(readingProgressEvents.createdAt, to),
+			),
+		);
+
+	const logged =
+		finished.length === 0
+			? []
+			: await db
+					.select({
+						bookId: readingProgressEvents.bookId,
+						pages: readingProgressEvents.pages,
+						at: readingProgressEvents.createdAt,
+					})
+					.from(readingProgressEvents)
+					.where(
+						and(
+							eq(readingProgressEvents.userId, userId),
+							inArray(
+								readingProgressEvents.bookId,
+								finished.map(({ bookId }) => bookId),
+							),
+						),
+					);
+
+	const remaining = finished.reduce(
+		(sum, book) =>
+			sum +
+			getRemainingPages(
+				book.pages,
+				logged.filter(({ bookId }) => bookId === book.bookId),
+				book.startedAt,
+			),
+		0,
+	);
+
+	return Math.max(0, (inRange?.pages ?? 0) + remaining);
 }
 
 export async function getChallengesWithProgress(

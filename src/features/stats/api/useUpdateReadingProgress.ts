@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { READING_CHALLENGES_QUERY_KEY } from "@/features/challenges/api/useFetchReadingChallenges";
 import { apiFetch } from "@/lib/api/apiFetch";
 import type { UpdateReadingProgressPayload } from "../schemas/updateReadingProgress.schema";
 import { READING_ACTIVITY_QUERY_KEY } from "./useFetchReadingActivity";
@@ -16,7 +17,13 @@ export function useUpdateReadingProgress() {
 				body: JSON.stringify(payload),
 			}),
 		networkMode: "online",
+		// Pages read count toward page challenges, so their progress changes too.
 		onSuccess: () =>
-			queryClient.invalidateQueries({ queryKey: READING_ACTIVITY_QUERY_KEY }),
+			Promise.all([
+				queryClient.invalidateQueries({ queryKey: READING_ACTIVITY_QUERY_KEY }),
+				queryClient.invalidateQueries({
+					queryKey: READING_CHALLENGES_QUERY_KEY,
+				}),
+			]),
 	});
 }
