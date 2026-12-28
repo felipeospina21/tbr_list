@@ -4,6 +4,7 @@ import type { BooksByList } from "./libraryStats";
 export type SeriesBook = {
 	id: string;
 	title: string;
+	cover: string;
 	position: number | null;
 	type: string;
 };
@@ -57,6 +58,7 @@ export function buildSeriesProgress(
 			entry.books.push({
 				id: book.id,
 				title: book.title,
+				cover: book.cover,
 				position: book.seriesPosition,
 				type,
 			});
