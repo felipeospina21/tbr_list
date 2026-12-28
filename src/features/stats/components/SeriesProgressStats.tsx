@@ -11,7 +11,7 @@ export const SeriesProgressStats: FC<SeriesProgressStatsProps> = ({
 	series,
 }) => (
 	<section className="flex flex-col gap-3">
-		<h2 className="font-serif text-lg text-paper">Series progress</h2>
+		<h3 className="font-serif text-lg text-paper">Series progress</h3>
 		{series.length === 0 ? (
 			<p className="text-sm text-paper-dim">No series started yet.</p>
 		) : (

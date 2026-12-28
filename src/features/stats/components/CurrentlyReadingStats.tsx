@@ -81,7 +81,7 @@ export const CurrentlyReadingStats: FC<CurrentlyReadingStatsProps> = ({
 	progress,
 }) => (
 	<section className="flex flex-col gap-3">
-		<h2 className="font-serif text-lg text-paper">Currently reading</h2>
+		<h3 className="font-serif text-lg text-paper">Currently reading</h3>
 		{books.length === 0 ? (
 			<p className="text-sm text-paper-dim">Nothing in progress.</p>
 		) : (
