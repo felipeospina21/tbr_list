@@ -14,12 +14,18 @@ interface SearchSuggestionsProps {
 	query: string;
 	books: SearchBook[] | undefined;
 	isPending: boolean;
+	hasMore: boolean;
+	isLoadingMore: boolean;
+	onLoadMore: () => void;
 }
 
 export const SearchSuggestions: FC<SearchSuggestionsProps> = ({
 	query,
 	books,
 	isPending,
+	hasMore,
+	isLoadingMore,
+	onLoadMore,
 }) => {
 	const [selectedBook, setSelectedBook] = useState<SearchBook | null>(null);
 	const readingListQuery = useFetchReadingList("to_be_read");
@@ -179,6 +185,16 @@ export const SearchSuggestions: FC<SearchSuggestionsProps> = ({
 					</div>
 				)}
 			</div>
+			{hasMore && query.length > 1 && !!books?.length && (
+				<button
+					type="button"
+					onClick={onLoadMore}
+					disabled={isLoadingMore}
+					className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-stone py-2.5 font-nunito text-xs font-semibold uppercase tracking-wider text-paper-dim disabled:opacity-60"
+				>
+					{isLoadingMore ? <Spinner /> : "Show more results"}
+				</button>
+			)}
 			<SearchBookDetailsDrawer
 				book={selectedBook}
 				isAdded={selectedBook ? Boolean(isBookAdded(selectedBook)) : false}

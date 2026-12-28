@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/api/apiFetch";
 // Bump when the shape of a suggestion changes: results are cached for a day
 // and persisted, so old ones would otherwise keep showing (or, missing a
 // field the UI needs, show nothing at all).
-const SUGGESTIONS_CACHE_VERSION = 2;
+const SUGGESTIONS_CACHE_VERSION = 3;
 
 export const SUGGESTIONS_QUERY_KEY = [
 	"suggestions",

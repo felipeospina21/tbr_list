@@ -11,6 +11,7 @@ import { useFetchSuggestions } from "../api/useFetchSuggestions";
 import { SEARCH_PAGE_SUGGESTIONS } from "../constants";
 import type { Suggestion } from "../types/suggestions.types";
 import { arrangeSuggestions } from "../utils/arrangeSuggestions";
+import { shuffleBySeed } from "../utils/shuffleBySeed";
 
 /** Books like your recent reads, shown on the search page before you search. */
 export const SuggestedReads = () => {
@@ -18,6 +19,8 @@ export const SuggestedReads = () => {
 	const dismiss = useDismissSuggestion();
 	const add = useAddSuggestedBook();
 	const [selected, setSelected] = useState<Suggestion | null>(null);
+	// A new pick of suggestions each visit, stable while the page is open.
+	const [seed] = useState(() => Math.random());
 	const details = useFetchSuggestionDetails(selected);
 
 	const addSuggestion = (suggestion: Suggestion) =>
@@ -54,8 +57,10 @@ export const SuggestedReads = () => {
 		);
 	}
 
+	// Shuffling before arranging keeps the author/discovery mix but varies
+	// which books fill it.
 	const shown = arrangeSuggestions(
-		suggestions.data ?? [],
+		shuffleBySeed(suggestions.data ?? [], seed, (item) => item.id),
 		SEARCH_PAGE_SUGGESTIONS,
 	);
 

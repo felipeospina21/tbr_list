@@ -4,8 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { Spinner } from "@/components/ui/Spinner";
 import { useBookSearchData } from "@/features/readingList/api/useBookSearchData";
-import { T } from "@/tokens";
 import { SuggestedReads } from "@/features/suggestions/components/SuggestedReads";
+import { T } from "@/tokens";
 import { SearchSuggestions } from "./SearchSuggestions";
 
 function debounce<Args extends unknown[]>(
@@ -43,6 +43,9 @@ export const SearchSection = () => {
 		enabled: debouncedQuery.trim().length > 2,
 	});
 
+	// Loading another page keeps the current results fully visible.
+	const isSearching = searchBook.isFetching && !searchBook.isFetchingNextPage;
+
 	const updateQuery = (value: string) => {
 		setDisplayQuery(value);
 		updateDebounce(value);
@@ -79,7 +82,7 @@ export const SearchSection = () => {
 						className="flex-1 bg-transparent text-sm font-nunito outline-none placeholder:opacity-40"
 						style={{ color: T.paper }}
 					/>
-					{searchBook.isFetching && <Spinner />}
+					{isSearching && <Spinner />}
 					<button onClick={onInputClear} style={{ color: T.stoneLight }}>
 						<X size={15} />
 					</button>
@@ -93,7 +96,10 @@ export const SearchSection = () => {
 				<SearchSuggestions
 					query={debouncedQuery}
 					books={searchBook.data?.results}
-					isPending={searchBook.isFetching}
+					isPending={isSearching}
+					hasMore={searchBook.hasNextPage}
+					isLoadingMore={searchBook.isFetchingNextPage}
+					onLoadMore={() => searchBook.fetchNextPage()}
 				/>
 			)}
 		</div>

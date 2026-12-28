@@ -82,3 +82,18 @@ test("returns a handled error when the Google search fails", async () => {
 		console.error = originalConsoleError;
 	}
 });
+
+test("passes the start index to the search", async () => {
+	let startIndex: number | undefined;
+
+	await createBookSearchResponse(
+		"dune",
+		async (_query, options) => {
+			startIndex = options.startIndex;
+			return { results: [] };
+		},
+		10,
+	);
+
+	assert.equal(startIndex, 10);
+});
