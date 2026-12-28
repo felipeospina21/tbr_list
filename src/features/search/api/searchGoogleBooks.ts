@@ -148,7 +148,7 @@ export function mapGoogleBooksVolume(volume: GoogleBooksVolume): SearchBook {
 
 export async function searchGoogleBooks(
 	query: string,
-	options: { language?: string } = {},
+	options: { language?: string; startIndex?: number } = {},
 ): Promise<{
 	results: SearchBook[];
 }> {
@@ -157,6 +157,7 @@ export async function searchGoogleBooks(
 		maxResults: String(SEARCH_LIMIT),
 		printType: "books",
 		orderBy: "relevance",
+		startIndex: String(options.startIndex ?? 0),
 	});
 
 	if (options.language) {
