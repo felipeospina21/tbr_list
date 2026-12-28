@@ -10,24 +10,39 @@ import {
 	filterByPeriod,
 	getReadingTime,
 	MONTH_LABELS,
+	type TimedBook,
 } from "../../stats/utils/readingActivity";
+
+export type ReviewBook = {
+	title: string;
+	author: string;
+	cover: string;
+	pages: number;
+};
 
 export type YearReview = {
 	year: number;
 	booksFinished: number;
 	pagesRead: number;
-	longestBook: { title: string; author: string; pages: number } | null;
+	longestBook: ReviewBook | null;
+	shortestBook: ReviewBook | null;
+	averagePages: number | null;
 	topGenres: TagShare[];
 	topMoods: TagShare[];
-	topSeries: { name: string; count: number } | null;
-	topAuthor: { name: string; count: number } | null;
-	busiestMonth: { label: string; count: number } | null;
-	fastestRead: { title: string; days: number } | null;
+	topSeries: { name: string; count: number; covers: string[] } | null;
+	topAuthor: { name: string; count: number; covers: string[] } | null;
+	busiestMonth: {
+		label: string;
+		count: number;
+		books: { title: string; cover: string }[];
+	} | null;
+	fastestRead: TimedBook | null;
+	slowestRead: TimedBook | null;
 	covers: string[];
 };
 
 const TOP_COUNT = 3;
-const COVER_COUNT = 4;
+const COVER_COUNT = 24;
 
 /** Most frequent non-empty value. Ties go to the first one seen. */
 function mostCommon(values: readonly (string | null)[]) {
@@ -44,17 +59,24 @@ function mostCommon(values: readonly (string | null)[]) {
 }
 
 function getBusiestMonth(items: readonly FinishedBook[]) {
-	const counts = MONTH_LABELS.map((label, month) => ({
-		label,
-		count: items.filter(({ finishedAt }) => finishedAt.getMonth() === month)
-			.length,
-	}));
+	const months = MONTH_LABELS.map((label, month) => {
+		const books = items
+			.filter(({ finishedAt }) => finishedAt.getMonth() === month)
+			.map(({ book }) => ({ title: book.title, cover: book.cover }));
+		return { label, count: books.length, books };
+	});
 
-	let best: (typeof counts)[number] | null = null;
-	for (const entry of counts) {
+	let best: (typeof months)[number] | null = null;
+	for (const entry of months) {
 		if (entry.count > 0 && (!best || entry.count > best.count)) best = entry;
 	}
 	return best;
+}
+
+function toReviewBook(book: ReadingListBook | null): ReviewBook | null {
+	if (!book?.pages) return null;
+	const { title, author, cover, pages } = book;
+	return { title, author, cover, pages };
 }
 
 /** Summarises the books finished in one year. */
@@ -69,6 +91,13 @@ export function buildYearReview(
 		(best, book) => ((book.pages ?? 0) > (best?.pages ?? 0) ? book : best),
 		null,
 	);
+	const shortest = books.reduce<ReadingListBook | null>(
+		(best, book) =>
+			book.pages && (!best?.pages || book.pages < best.pages) ? book : best,
+		null,
+	);
+	const withPages = books.filter((book) => book.pages);
+	const readingTime = getReadingTime(items);
 	const series = mostCommon(books.map((book) => book.seriesName));
 	const author = mostCommon(books.map((book) => book.author));
 
@@ -76,15 +105,40 @@ export function buildYearReview(
 		year,
 		booksFinished: books.length,
 		pagesRead: sumPages(books),
-		longestBook: longest?.pages
-			? { title: longest.title, author: longest.author, pages: longest.pages }
-			: null,
+		longestBook: toReviewBook(longest),
+		// Skipped when it would be the same book as the longest one.
+		shortestBook: shortest !== longest ? toReviewBook(shortest) : null,
+		averagePages:
+			withPages.length > 0
+				? Math.round(sumPages(withPages) / withPages.length)
+				: null,
 		topGenres: getGenreBreakdown(books, TOP_COUNT),
 		topMoods: getMoodBreakdown(books, TOP_COUNT),
-		topSeries: series && series.count > 1 ? series : null,
-		topAuthor: author && author.count > 1 ? author : null,
+		topSeries:
+			series && series.count > 1
+				? {
+						...series,
+						covers: books
+							.filter((book) => book.seriesName === series.name && book.cover)
+							.map((book) => book.cover),
+					}
+				: null,
+		topAuthor:
+			author && author.count > 1
+				? {
+						...author,
+						covers: books
+							.filter((book) => book.author === author.name && book.cover)
+							.map((book) => book.cover),
+					}
+				: null,
 		busiestMonth: getBusiestMonth(items),
-		fastestRead: getReadingTime(items)?.fastest ?? null,
+		fastestRead: readingTime?.fastest ?? null,
+		// Skipped when only one book has both dates.
+		slowestRead:
+			readingTime && readingTime.slowest !== readingTime.fastest
+				? readingTime.slowest
+				: null,
 		covers: books
 			.filter((book) => book.cover)
 			.slice(0, COVER_COUNT)

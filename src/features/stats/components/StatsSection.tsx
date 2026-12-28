@@ -29,6 +29,7 @@ import { ReadingTimeStats } from "./ReadingTimeStats";
 import { SeriesProgressStats } from "./SeriesProgressStats";
 import { StatsTotals } from "./StatsTotals";
 import { TagBreakdownStats } from "./TagBreakdownStats";
+import { YearInReviewBanner } from "./YearInReviewBanner";
 
 export const StatsSection = () => {
 	const { lists, stats } = useFetchLibraryStats();
@@ -61,8 +62,26 @@ export const StatsSection = () => {
 	const streaks = getMonthStreaks(dated);
 	const buckets = getFinishedBuckets(dated, period);
 
+	// In December the review is promoted to a banner for the current year.
+	const now = new Date();
+	const bannerYear = now.getMonth() === 11 ? now.getFullYear() : null;
+	const bannerBooks =
+		bannerYear !== null && years.includes(bannerYear)
+			? filterByPeriod(dated, { year: bannerYear, month: null }).map(
+					({ book }) => book,
+				)
+			: [];
+	const showBanner = bannerBooks.length > 0;
+
 	return (
 		<div className="flex flex-col gap-10 px-3 pt-4 lg:max-w-xl">
+			{showBanner && bannerYear !== null && (
+				<YearInReviewBanner
+					year={bannerYear}
+					books={bannerBooks.length}
+					pages={sumPages(bannerBooks)}
+				/>
+			)}
 			<div className="flex flex-col gap-8">
 				<StatsTotals
 					items={[
@@ -88,7 +107,7 @@ export const StatsSection = () => {
 						{ label: "Longest streak (months)", value: streaks.longest },
 					]}
 				/>
-				{years.length > 0 && (
+				{years.length > 0 && !showBanner && (
 					<Link
 						href={`/reading-app/year-in-review/${period.year ?? years[0]}`}
 						className="text-sm font-semibold text-amber-bright"

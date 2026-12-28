@@ -27,6 +27,8 @@ export const PageSurface: FC<PageSurfaceProps> = ({
 }) => {
 	const path = usePathname();
 	const activeNav = getActiveNav(path);
+	// The year in review is a full-screen story, so the dock stays out of it.
+	const showNav = !path.includes("/year-in-review");
 
 	return (
 		<main className={cn(styles.main, className)}>
@@ -37,7 +39,7 @@ export const PageSurface: FC<PageSurfaceProps> = ({
 			</section>
 
 			{after}
-			<NavDock activeNav={activeNav} />
+			{showNav && <NavDock activeNav={activeNav} />}
 		</main>
 	);
 };

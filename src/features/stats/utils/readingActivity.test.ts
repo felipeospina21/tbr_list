@@ -138,8 +138,20 @@ test("getReadingTime averages and finds the fastest and slowest book", () => {
 
 	assert.deepEqual(result, {
 		averageDays: 6,
-		fastest: { title: "quick", days: 2 },
-		slowest: { title: "slow", days: 10 },
+		fastest: {
+			title: "quick",
+			author: "Author",
+			cover: "",
+			pages: 100,
+			days: 2,
+		},
+		slowest: {
+			title: "slow",
+			author: "Author",
+			cover: "",
+			pages: 100,
+			days: 10,
+		},
 	});
 	assert.equal(getReadingTime([finished("a", [2026, 0, 1])]), null);
 });
