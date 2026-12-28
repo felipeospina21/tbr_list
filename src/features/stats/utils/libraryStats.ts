@@ -75,3 +75,21 @@ export function buildLibraryStats(lists: BooksByList): LibraryStats {
 		queuePages: sumPages(lists.to_be_read),
 	};
 }
+
+/** Keeps only the books whose main genre matches. A null genre keeps everything. */
+export function filterListsByGenre(
+	lists: BooksByList,
+	genre: string | null,
+): BooksByList {
+	if (genre === null) return lists;
+
+	const keep = (books: readonly ReadingListBook[]) =>
+		books.filter((book) => getMainGenre(book) === genre);
+
+	return {
+		to_be_read: keep(lists.to_be_read),
+		reading: keep(lists.reading),
+		finished: keep(lists.finished),
+		did_not_finish: keep(lists.did_not_finish),
+	};
+}

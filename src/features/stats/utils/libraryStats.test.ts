@@ -5,6 +5,7 @@ import type { ReadingListBook } from "../../readingList/server/queries/getReadin
 import {
 	type BooksByList,
 	buildLibraryStats,
+	filterListsByGenre,
 	getGenreBreakdown,
 	getMoodBreakdown,
 	sumPages,
@@ -94,4 +95,23 @@ test("buildLibraryStats totals every list", () => {
 		did_not_finish: 0,
 	});
 	assert.equal(stats.queuePages, 300);
+});
+
+test("filterListsByGenre keeps the matching main genre in every list", () => {
+	const lists: BooksByList = {
+		to_be_read: [
+			book("a", { genres: ["Fantasy"] }),
+			book("b", { genres: ["Horror"] }),
+		],
+		reading: [],
+		finished: [book("c", { genres: ["fantasy", "Horror"] })],
+		did_not_finish: [book("d", { genres: [] })],
+	};
+
+	const fantasy = filterListsByGenre(lists, "fantasy");
+	assert.deepEqual(
+		Object.values(fantasy).map((books) => books.map(({ id }) => id)),
+		[["a"], [], ["c"], []],
+	);
+	assert.equal(filterListsByGenre(lists, null), lists);
 });
