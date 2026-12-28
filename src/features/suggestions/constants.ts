@@ -25,7 +25,7 @@ export const QUALITY_SCORE = 1;
 export const MIN_RATINGS_COUNT = 50;
 
 /** Suggestions returned by the API. The UI shows the first few. */
-export const SUGGESTION_COUNT = 10;
+export const SUGGESTION_COUNT = 15;
 
 /** Results asked from Hardcover for each query. */
 export const CANDIDATES_PER_QUERY = 25;
